@@ -5,9 +5,11 @@ on:
     push:
         branches: [main]
 
+# A newer push replaces a running pull request check, but never a run that is deploying: stopping
+# that halfway could leave the server on a half-started version.
 concurrency:
     group: server-${{ github.ref }}
-    cancel-in-progress: true
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
     test:
@@ -70,3 +72,27 @@ jobs:
                     tags: |
                         ghcr.io/${{ github.repository_owner }}/habita-server:latest
                         ghcr.io/${{ github.repository_owner }}/habita-server:${{ github.sha }}
+
+    deploy:
+        name: "Deploy to the server"
+        needs: image
+        # Only when the server is set up for it: the variable HABITA_DEPLOY_HOST is the switch.
+        if: github.event_name == 'push' && vars.HABITA_DEPLOY_HOST != ''
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            -   name: "Run deploy.sh on the server"
+                env:
+                    HABITA_DEPLOY_HOST: ${{ vars.HABITA_DEPLOY_HOST }}
+                    HABITA_DEPLOY_USER: ${{ vars.HABITA_DEPLOY_USER || 'habita' }}
+                    HABITA_DEPLOY_KEY: ${{ secrets.HABITA_DEPLOY_KEY }}
+                    HABITA_DEPLOY_KNOWN_HOSTS: ${{ vars.HABITA_DEPLOY_KNOWN_HOSTS }}
+                run: |
+                    install -m 700 -d ~/.ssh
+                    printf '%s\n' "$HABITA_DEPLOY_KEY" > ~/.ssh/deploy_key
+                    chmod 600 ~/.ssh/deploy_key
+                    # The server's own host key, so the deploy can't be sent to another machine.
+                    printf '%s\n' "$HABITA_DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+                    ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                        "$HABITA_DEPLOY_USER@$HABITA_DEPLOY_HOST" "$GITHUB_SHA"
