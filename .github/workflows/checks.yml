@@ -46,6 +46,7 @@ jobs:
                     :feature:gym:verifySqlDelightMigration
                     :feature:expense:verifySqlDelightMigration
                     :android:assembleDebug
+                    :desktop:test
 
     secrets:
         name: "Scan for secrets"

@@ -64,6 +64,12 @@ dependencies {
     implementation(projects.compose)
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
+
+    testImplementation(libs.kotlin.test)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 compose.desktop {

@@ -44,6 +44,8 @@ internal class DesktopAppInstaller(
     private val system: DesktopSystem,
     override val versionCode: Int,
     private val quit: () -> Unit,
+    /** Where builds are downloaded to; tests use their own folder. */
+    private val updatesFolder: File = File(System.getProperty("java.io.tmpdir"), "habita-updates"),
 ) : AppInstaller {
     override val platform = system.id
 
@@ -68,12 +70,12 @@ internal class DesktopAppInstaller(
         }
     }
 
-    private suspend fun downloadChecked(
+    internal suspend fun downloadChecked(
         release: AppRelease,
         download: suspend (onProgress: (Float) -> Unit, write: (ByteArray, Int) -> Unit) -> Unit,
         onProgress: (Float) -> Unit,
     ): File {
-        val folder = File(System.getProperty("java.io.tmpdir"), "habita-updates").apply { mkdirs() }
+        val folder = updatesFolder.apply { mkdirs() }
         val file = File(folder, "habita-${release.versionCode}.${system.extension}")
         // Anything else here is an older build, a half download or a finished install script.
         folder.listFiles()?.filter { it != file }?.forEach { it.delete() }
@@ -96,6 +98,8 @@ internal class DesktopAppInstaller(
             part.delete()
             throw UpdateException("The download was damaged. Tap Try again.")
         }
+        // A damaged copy may still be there, and Windows won't rename over it.
+        file.delete()
         if (!part.renameTo(file)) {
             part.delete()
             throw UpdateException("Couldn't save the update. Tap Try again.")
