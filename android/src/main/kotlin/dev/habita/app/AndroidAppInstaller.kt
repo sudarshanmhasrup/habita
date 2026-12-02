@@ -74,6 +74,8 @@ class AndroidAppInstaller(private val context: Context) : AppInstaller {
                 part.delete()
                 throw UpdateException("The download was damaged. Tap Install to try again.")
             }
+            // A damaged copy may still be there, and Windows won't rename over it.
+            file.delete()
             if (!part.renameTo(file)) {
                 part.delete()
                 throw UpdateException("Couldn't save the update. Tap Install to try again.")
