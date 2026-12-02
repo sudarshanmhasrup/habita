@@ -16,6 +16,8 @@ import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,7 +34,12 @@ val LIVE_HEARTBEAT = 30.seconds
  * [loggedIn] says whether the session with a token hash still holds, so a live socket closes once
  * its token is logged out.
  */
-fun Route.syncRoutes(engine: SyncEngine, clock: () -> Long, loggedIn: (tokenHash: String) -> Boolean) {
+fun Route.syncRoutes(
+    engine: SyncEngine,
+    clock: () -> Long,
+    releaseStamp: StateFlow<Long>,
+    loggedIn: (tokenHash: String) -> Boolean,
+) {
     post("/sync/push") {
         val push = call.receive<SyncPush>()
         if (push.collections.values.sumOf { it.size } > SyncEngine.MAX_PUSH) {
@@ -51,22 +58,24 @@ fun Route.syncRoutes(engine: SyncEngine, clock: () -> Long, loggedIn: (tokenHash
         call.respond(engine.pull(since, minOf(limit, SyncEngine.MAX_PULL)))
     }
 
-    // Tells the app when there is something new to pull: only the server position, never data.
-    // It sends the position on connect, after every push that saved something, and every
-    // LIVE_HEARTBEAT when nothing changes. The app never sends anything.
+    // Tells the app when there is something new to pull: only the server position, never data,
+    // and a count that moves when a new app build is published. It sends them on connect, after
+    // every push that saved something or build that was published, and every LIVE_HEARTBEAT when
+    // nothing changes. The app never sends anything.
     webSocket("/sync/live") {
         val tokenHash = call.principal<Session>()!!.tokenHash
         val updates = launch {
-            var sent: Long? = null
+            val changes = combine(engine.position, releaseStamp) { cursor, build -> SyncLive(cursor, build) }
+            var sent: SyncLive? = null
             while (true) {
-                val cursor = withTimeoutOrNull(LIVE_HEARTBEAT) { engine.position.first { it != sent } }
-                    ?: engine.position.value
+                val live = withTimeoutOrNull(LIVE_HEARTBEAT) { changes.first { it != sent } }
+                    ?: SyncLive(engine.position.value, releaseStamp.value)
                 if (!loggedIn(tokenHash)) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Logged out"))
                     return@launch
                 }
-                send(Frame.Text(HabitaJson.encodeToString(SyncLive.serializer(), SyncLive(cursor))))
-                sent = cursor
+                send(Frame.Text(HabitaJson.encodeToString(SyncLive.serializer(), live)))
+                sent = live
             }
         }
         try {

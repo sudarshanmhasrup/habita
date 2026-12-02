@@ -298,10 +298,11 @@ Actions and publishes them to your server. They read the server address from the
 variable `HABITA_SERVER_URL` and publish with the secret `HABITA_PUBLISH_TOKEN`, which must match
 the server's. Nothing about your server is kept in the code.
 
-Open `/download` on your server in a browser and log in with the app's email and password to get
-the app for that device. Installed apps check the server every few hours and offer each new build
-with an Install button; nothing installs without you. On Windows the update installs on its own
-and Habita reopens; on a Mac Habita replaces itself where it is installed and reopens; on Linux the
+Open `/download` on your server in a browser and log in with the app's email and password to get the
+app for that device. Installed apps look for a new build when they start, when you come back to
+them, the moment the server publishes one while the app is open, and every few hours, and offer it
+with an Install button; nothing installs without you. On Windows the update installs on its own and
+Habita reopens; on a Mac Habita replaces itself where it is installed and reopens; on Linux the
 system asks for your password. An app run from source never offers updates.
 
 The Android build is signed in CI with your release key, from the repository secrets
