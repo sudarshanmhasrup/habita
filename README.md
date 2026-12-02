@@ -5,8 +5,8 @@ own copy. It works offline first and syncs across devices through a small self-h
 
 The first feature is a gym tracker built around progressive overload: it remembers what you lifted
 last time and tells you what to lift today, so there is nothing to remember or work out at the gym.
-Next to it are an expense tracker with a monthly budget and a routine checklist you reset when you
-start over.
+Next to it are an expense tracker with a monthly budget, a routine checklist you reset when you
+start over, and food: recipes, a pantry that counts itself and refill requests.
 
 ## Status
 
@@ -14,7 +14,7 @@ start over.
 |----------------|---------------------------------------------------------------------------|
 | Server         | Done: login, sync, progression, summaries, export                         |
 | Deployment     | Done: Docker image, CI, HTTPS, server hardening, backups                  |
-| Android app    | Done: home, the gym flow, expense tracker and daily routine               |
+| Android app    | Done: home, the gym flow, expense tracker, daily routine and food         |
 | Desktop app    | Done: the same Compose UI as Android in one window, for macOS and others  |
 | iOS app        | Runs the same Compose UI as Android; not yet tested on a real iPhone      |
 | Web            | Planned for later                                                         |
@@ -186,6 +186,7 @@ data as one JSON file, ready to review yourself or with an AI before you change 
 | `feature/gym`     | The gym flow and its local database                                    |
 | `feature/expense` | The expense tracker: payments, categories, budget and its database     |
 | `feature/routine` | The routine checklist, reset by hand, and its database                 |
+| `feature/food`    | Food: recipes, the pantry, orders and refill requests, and its database |
 | `shared`          | Code for every platform and the server: models, progression, summaries |
 | `server`          | Ktor server: login, sync, targets, summaries and export                |
 | `program`         | The workout plan                                                       |
@@ -300,11 +301,13 @@ the server's. Nothing about your server is kept in the code.
 Open `/download` on your server in a browser and log in with the app's email and password to get
 the app for that device. Installed apps check the server every few hours and offer each new build
 with an Install button; nothing installs without you. On Windows the update installs on its own
-and Habita reopens; on a Mac the disk image opens for Habita to be dragged into Applications; on
-Linux the system asks for your password. An app run from source never offers updates.
+and Habita reopens; on a Mac Habita replaces itself where it is installed and reopens; on Linux the
+system asks for your password. An app run from source never offers updates.
 
-The builds aren't signed, so the first install asks once: on Windows choose More info, then Run
-anyway; on a Mac right-click Habita and choose Open.
+The Android build is signed in CI with your release key, from the repository secrets
+`HABITA_KEYSTORE_BASE64` and `HABITA_KEYSTORE_PASSWORD`. The desktop installers aren't signed, so
+the first install asks once: on Windows choose More info, then Run anyway; on a Mac right-click
+Habita and choose Open.
 
 ### Build the iOS app
 
