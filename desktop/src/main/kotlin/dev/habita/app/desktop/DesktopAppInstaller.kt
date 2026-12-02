@@ -74,21 +74,48 @@ internal class DesktopAppInstaller(
         onProgress: (Float) -> Unit,
     ): File {
         val folder = File(System.getProperty("java.io.tmpdir"), "habita-updates").apply { mkdirs() }
-        folder.listFiles()?.forEach { it.delete() }
         val file = File(folder, "habita-${release.versionCode}.${system.extension}")
+        // Anything else here is an older build, a half download or a finished install script.
+        folder.listFiles()?.filter { it != file }?.forEach { it.delete() }
+        // A finished download stays until it is installed, so cancelling the install (the password
+        // prompt on Linux, say) and trying again doesn't download the same build twice.
+        if (file.isThis(release)) {
+            onProgress(1f)
+            return file
+        }
+        val part = File(folder, "${file.name}.part")
         val digest = MessageDigest.getInstance("SHA-256")
-        file.outputStream().use { out ->
+        part.outputStream().use { out ->
             download(onProgress) { bytes, count ->
                 out.write(bytes, 0, count)
                 digest.update(bytes, 0, count)
             }
         }
         val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-        if (sha256 != release.sha256 || file.length() != release.sizeBytes) {
-            file.delete()
+        if (sha256 != release.sha256 || part.length() != release.sizeBytes) {
+            part.delete()
             throw UpdateException("The download was damaged. Tap Try again.")
         }
+        if (!part.renameTo(file)) {
+            part.delete()
+            throw UpdateException("Couldn't save the update. Tap Try again.")
+        }
         return file
+    }
+
+    /** Whether this file is the finished download of [release], checked against the server's SHA-256. */
+    private fun File.isThis(release: AppRelease): Boolean {
+        if (!isFile || length() != release.sizeBytes) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) } == release.sha256
     }
 
     /**
