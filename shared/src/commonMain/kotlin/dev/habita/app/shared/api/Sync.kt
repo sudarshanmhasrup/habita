@@ -93,6 +93,9 @@ data class SyncPull(
  * What the server sends over the `/sync/live` socket: its position when the socket opens, after
  * every push that saved something, and every half minute so the app can tell the socket is still
  * alive. Never any record data: an app whose pull position is behind [cursor] syncs to fetch it.
+ *
+ * [build] changes whenever the server accepts a new app build, so an app that is open can ask for
+ * the update right then. Its value means nothing else; an older server leaves it at 0.
  */
 @Serializable
-data class SyncLive(val cursor: Long)
+data class SyncLive(val cursor: Long, val build: Long = 0)

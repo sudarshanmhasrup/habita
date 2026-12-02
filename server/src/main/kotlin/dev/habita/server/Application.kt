@@ -18,6 +18,7 @@ import dev.habita.server.routes.gymRoutes
 import dev.habita.server.routes.syncRoutes
 import dev.habita.server.sync.SyncEngine
 import dev.habita.server.updates.downloadPage
+import dev.habita.server.updates.ReleaseBeacon
 import dev.habita.server.updates.platformReleases
 import dev.habita.server.updates.publishRoutes
 import dev.habita.server.updates.releaseRoutes
@@ -123,7 +124,8 @@ fun Application.module(config: ServerConfig, clock: () -> Long = System::current
         timeoutMillis = 30.seconds.inWholeMilliseconds
         maxFrameSize = 1024
     }
-    val releases = platformReleases(File(config.releasesPath))
+    val releaseBeacon = ReleaseBeacon()
+    val releases = platformReleases(File(config.releasesPath), releaseBeacon::published)
     install(Authentication) {
         // CI publishes builds with its own token, compared in constant time. No token, no publishing.
         bearer(PUBLISH_AUTH) {
@@ -150,7 +152,7 @@ fun Application.module(config: ServerConfig, clock: () -> Long = System::current
         downloadPage()
         authenticate(SESSION_AUTH) {
             gymRoutes(program, store, clock)
-            syncRoutes(sync, clock) { tokenHash -> checkSession(store, tokenHash, fingerprint, clock()) }
+            syncRoutes(sync, clock, releaseBeacon.stamp) { tokenHash -> checkSession(store, tokenHash, fingerprint, clock()) }
             exportRoutes(store, records, clock)
             releaseRoutes(releases)
         }

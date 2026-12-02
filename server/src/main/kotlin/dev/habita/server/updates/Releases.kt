@@ -9,6 +9,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * The platforms Habita publishes builds for, by the name used in their addresses
@@ -40,7 +44,12 @@ enum class Platform(val id: String, val extension: String, val maxBytes: Long, p
  * Builds for one [platform] published by CI, kept as files in [directory]: the builds and
  * `latest.json` describing the newest. Only the newest [KEEP] builds stay.
  */
-class Releases(private val directory: File, val platform: Platform) {
+class Releases(
+    private val directory: File,
+    val platform: Platform,
+    /** Called after a build is saved and is the newest. */
+    private val onPublished: () -> Unit = {},
+) {
     private val latestFile = File(directory, "latest.json")
     private val lock = Any()
 
@@ -102,7 +111,7 @@ class Releases(private val directory: File, val platform: Platform) {
                     .drop(KEEP)
                     .forEach { it.delete() }
                 release
-            }
+            }.also { onPublished() }
         } finally {
             temp.delete()
         }
@@ -127,8 +136,22 @@ class Releases(private val directory: File, val platform: Platform) {
  * The release store for every platform. Android builds stay where they always were, at the top
  * of [directory]; each desktop platform gets its own folder.
  */
-fun platformReleases(directory: File): Map<Platform, Releases> = Platform.entries.associateWith { platform ->
-    Releases(if (platform == Platform.ANDROID) directory else File(directory, platform.id), platform)
+fun platformReleases(directory: File, onPublished: () -> Unit = {}): Map<Platform, Releases> =
+    Platform.entries.associateWith { platform ->
+        Releases(if (platform == Platform.ANDROID) directory else File(directory, platform.id), platform, onPublished)
+    }
+
+/**
+ * Counts the builds published since the server started. Live sockets send it along with the sync
+ * position, so an open app hears about a new build the moment it lands.
+ */
+class ReleaseBeacon {
+    private val count = MutableStateFlow(0L)
+    val stamp: StateFlow<Long> = count.asStateFlow()
+
+    fun published() {
+        count.update { it + 1 }
+    }
 }
 
 private const val MB = 1024L * 1024

@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -40,6 +41,17 @@ class LiveSyncTest {
             } finally {
                 open = false
             }
+        }
+    }
+
+    /** A socket that also sends build markers: each script gets the cursor and the build callbacks. */
+    private class BuildSocket : LiveTransport {
+        val connections = Channel<suspend (onBuild: suspend (Long) -> Unit) -> Unit>(Channel.UNLIMITED)
+
+        override suspend fun listen(onCursor: suspend (Long) -> Unit) = listen(onCursor) {}
+
+        override suspend fun listen(onCursor: suspend (Long) -> Unit, onBuild: suspend (Long) -> Unit) {
+            connections.receive()(onBuild)
         }
     }
 
@@ -113,5 +125,28 @@ class LiveSyncTest {
 
         withTimeout(5_000) { waitUntil { setup.socket.opened == 2 && setup.socket.open } }
         setup.scope.cancel()
+    }
+
+    @Test
+    fun `a changed build marker announces a new build, the first one doesn't`() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        val socket = BuildSocket()
+        val live = LiveSync(scope, socket, Checkpoint(5), MutableStateFlow(true)) {}.apply { start() }
+        val announced = Channel<Unit>(Channel.UNLIMITED)
+        scope.launch { live.newBuild.collect { announced.trySend(Unit) } }
+        delay(100)
+        socket.connections.send { onBuild ->
+            onBuild(1)
+            // Heartbeats repeat the same marker.
+            onBuild(1)
+            onBuild(2)
+            awaitCancellation()
+        }
+        live.setInUse(true)
+
+        withTimeout(5_000) { announced.receive() }
+        delay(200)
+        assertTrue(announced.tryReceive().isFailure, "Only the changed marker should announce a build")
+        scope.cancel()
     }
 }
