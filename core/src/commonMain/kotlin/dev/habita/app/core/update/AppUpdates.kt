@@ -94,13 +94,7 @@ class AppUpdates(private val core: Core, private val installer: AppInstaller) {
             return
         }
         mutex.withLock {
-            val current = _state.value
-            // Back in front with an install handed over: it was cancelled, or this app would have
-            // been replaced. The finished download is kept, so Install doesn't fetch it again.
-            val busy = current is UpdateState.Downloading || (current is UpdateState.Installing && !afterInstallScreen)
-            if (!busy) {
-                _state.value = if (latest != null && latest.versionCode > installer.versionCode) UpdateState.Available(latest) else UpdateState.None
-            }
+            _state.value = stateAfterCheck(_state.value, latest, installer.versionCode, afterInstallScreen)
         }
     }
 
@@ -147,7 +141,19 @@ class AppUpdates(private val core: Core, private val installer: AppInstaller) {
         }
     }
 
-    private companion object {
-        val CHECK_EVERY = 6.hours
+    companion object {
+        private val CHECK_EVERY = 6.hours
+
+        /**
+         * What the card shows after a check found [latest] (null when the server has no build).
+         * A download or install in progress is left alone, except that an install handed to the
+         * system counts as over when the app is back in front ([afterInstallScreen]): it was
+         * cancelled, or this app would have been replaced.
+         */
+        fun stateAfterCheck(current: UpdateState, latest: AppRelease?, installedVersionCode: Int, afterInstallScreen: Boolean): UpdateState {
+            val busy = current is UpdateState.Downloading || (current is UpdateState.Installing && !afterInstallScreen)
+            if (busy) return current
+            return if (latest != null && latest.versionCode > installedVersionCode) UpdateState.Available(latest) else UpdateState.None
+        }
     }
 }
