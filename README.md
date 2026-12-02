@@ -303,7 +303,9 @@ app for that device. Installed apps look for a new build when they start, when y
 them, the moment the server publishes one while the app is open, and every few hours, and offer it
 with an Install button; nothing installs without you. On Windows the update installs on its own and
 Habita reopens; on a Mac Habita replaces itself where it is installed and reopens; on Linux the
-system asks for your password. An app run from source never offers updates.
+system asks for your password. A finished download is kept until it is installed, so backing out of
+the system's install screen and tapping Install again doesn't download the build twice. An app run
+from source never offers updates.
 
 The Android build is signed in CI with your release key, from the repository secrets
 `HABITA_KEYSTORE_BASE64` and `HABITA_KEYSTORE_PASSWORD`. The desktop installers aren't signed, so
