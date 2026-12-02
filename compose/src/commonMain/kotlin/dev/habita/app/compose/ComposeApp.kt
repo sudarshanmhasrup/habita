@@ -56,6 +56,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     // Changes from other devices arrive live while the app is on screen, not in the background.
     LifecycleStartEffect(app.core.live) {
         app.core.live.setInUse(true)
+        app.updates?.onForeground()
         onStopOrDispose { app.core.live.setInUse(false) }
     }
     val loggedOut = token == null && app.core.config.loginEnabled

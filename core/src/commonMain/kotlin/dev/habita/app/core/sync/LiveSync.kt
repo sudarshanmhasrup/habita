@@ -3,8 +3,12 @@ package dev.habita.app.core.sync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -17,6 +21,12 @@ interface LiveTransport {
      * once the socket closes, fails to open, or goes quiet for too long.
      */
     suspend fun listen(onCursor: suspend (Long) -> Unit)
+
+    /**
+     * Like [listen], and also calls [onBuild] with the server's build marker, which changes when a
+     * new app build is published. A transport that doesn't know about builds never calls it.
+     */
+    suspend fun listen(onCursor: suspend (Long) -> Unit, onBuild: suspend (Long) -> Unit) = listen(onCursor)
 }
 
 /**
@@ -36,6 +46,10 @@ class LiveSync(
     private val requestSync: () -> Unit,
 ) {
     private val inUse = MutableStateFlow(false)
+    private val _newBuild = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Emits when the server says a new app build was published while the socket was open. */
+    val newBuild: SharedFlow<Unit> = _newBuild.asSharedFlow()
 
     /** Whether the app is in front of the owner. The socket stays closed in the background. */
     fun setInUse(value: Boolean) {
@@ -55,11 +69,21 @@ class LiveSync(
         var failures = 0
         while (true) {
             var heard = false
+            // The first marker a socket sends is only where the server stands now; the app already
+            // asked for updates when it came to the front.
+            var build: Long? = null
             try {
-                transport.listen { cursor ->
-                    heard = true
-                    if (needsSync(cursor, checkpoint.cursor())) requestSync()
-                }
+                transport.listen(
+                    onCursor = { cursor ->
+                        heard = true
+                        if (needsSync(cursor, checkpoint.cursor())) requestSync()
+                    },
+                    onBuild = { marker ->
+                        val before = build
+                        build = marker
+                        if (before != null && before != marker) _newBuild.tryEmit(Unit)
+                    },
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

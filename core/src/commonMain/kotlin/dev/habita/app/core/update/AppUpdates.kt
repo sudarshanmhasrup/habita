@@ -51,8 +51,9 @@ sealed interface UpdateState {
 }
 
 /**
- * Checks the server for a newer build when the app starts, after login and every few hours while
- * it runs, and installs it when the user taps Install. Nothing installs without the user.
+ * Checks the server for a newer build when the app starts, after login, whenever it comes back to
+ * the front, the moment the server says a build was published, and every few hours while it runs.
+ * It installs the build when the user taps Install. Nothing installs without the user.
  */
 class AppUpdates(private val core: Core, private val installer: AppInstaller) {
     private val mutex = Mutex()
@@ -64,6 +65,9 @@ class AppUpdates(private val core: Core, private val installer: AppInstaller) {
             core.settings.token.collect { if (it != null) check() }
         }
         core.scope.launch {
+            core.live.newBuild.collect { check() }
+        }
+        core.scope.launch {
             while (true) {
                 delay(CHECK_EVERY)
                 check()
@@ -71,8 +75,16 @@ class AppUpdates(private val core: Core, private val installer: AppInstaller) {
         }
     }
 
+    /**
+     * The app came back to the front. The build may have changed meanwhile, and an install the
+     * user backed out of on the system screen is not still going on, so offer the update again.
+     */
+    fun onForeground() {
+        core.scope.launch { check(afterInstallScreen = true) }
+    }
+
     /** Asks the server for the newest build. Quietly does nothing when offline. */
-    suspend fun check() {
+    suspend fun check(afterInstallScreen: Boolean = false) {
         if (core.settings.token.value == null) return
         val latest = try {
             core.api.getOrNull<AppRelease>("app/${installer.platform}/latest")
@@ -82,7 +94,10 @@ class AppUpdates(private val core: Core, private val installer: AppInstaller) {
             return
         }
         mutex.withLock {
-            val busy = _state.value is UpdateState.Downloading || _state.value is UpdateState.Installing
+            val current = _state.value
+            // Back in front with an install handed over: it was cancelled, or this app would have
+            // been replaced. The finished download is kept, so Install doesn't fetch it again.
+            val busy = current is UpdateState.Downloading || (current is UpdateState.Installing && !afterInstallScreen)
             if (!busy) {
                 _state.value = if (latest != null && latest.versionCode > installer.versionCode) UpdateState.Available(latest) else UpdateState.None
             }

@@ -29,11 +29,17 @@ class ApiSyncTransport(private val api: HabitaApi) : SyncTransport {
 class ApiLiveTransport(private val api: HabitaApi) : LiveTransport {
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun listen(onCursor: suspend (Long) -> Unit) = api.listen("sync/live", SILENCE_MILLIS) { text ->
-        // A message this version can't read is skipped, not fatal.
-        val message = runCatching { json.decodeFromString(SyncLive.serializer(), text) }.getOrNull()
-        if (message != null) onCursor(message.cursor)
-    }
+    override suspend fun listen(onCursor: suspend (Long) -> Unit) = listen(onCursor) {}
+
+    override suspend fun listen(onCursor: suspend (Long) -> Unit, onBuild: suspend (Long) -> Unit) =
+        api.listen("sync/live", SILENCE_MILLIS) { text ->
+            // A message this version can't read is skipped, not fatal.
+            val message = runCatching { json.decodeFromString(SyncLive.serializer(), text) }.getOrNull()
+            if (message != null) {
+                onBuild(message.build)
+                onCursor(message.cursor)
+            }
+        }
 
     private companion object {
         const val SILENCE_MILLIS = 75_000L

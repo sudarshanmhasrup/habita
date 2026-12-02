@@ -11,7 +11,9 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -28,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 
 class LiveSyncTest {
     private fun liveTest(block: suspend ApplicationTestBuilder.(HttpClient) -> Unit) = testApplication {
@@ -48,10 +51,12 @@ class LiveSyncTest {
         },
     )
 
-    private suspend fun WebSocketSession.nextCursor(): Long = withTimeout(10_000) {
+    private suspend fun WebSocketSession.nextLive(): SyncLive = withTimeout(10_000) {
         val frame = incoming.receive()
-        HabitaJson.decodeFromString(SyncLive.serializer(), (frame as Frame.Text).readText()).cursor
+        HabitaJson.decodeFromString(SyncLive.serializer(), (frame as Frame.Text).readText())
     }
+
+    private suspend fun WebSocketSession.nextCursor(): Long = nextLive().cursor
 
     @Test
     fun `a socket hears the new position when another device pushes`() = liveTest { client ->
@@ -64,6 +69,28 @@ class LiveSyncTest {
             val pushed = client.push(laptop, mapOf(SyncCollections.EXPENSES to listOf(expense))).body<SyncPushResult>()
 
             assertEquals(pushed.cursor, nextCursor())
+        }
+    }
+
+    @Test
+    fun `a socket hears when a new build is published`() = liveTest { client ->
+        val token = client.token()
+        val build = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4) + ByteArray(2048) { it.toByte() }
+
+        client.webSocket("/sync/live", request = { bearerAuth(token) }) {
+            val before = nextLive()
+
+            val published = client.post("/app/android/releases") {
+                bearerAuth(PUBLISH_TOKEN)
+                header("X-Version-Code", 105)
+                header("X-Version-Name", "1.0.0 (105)")
+                setBody(build)
+            }
+            assertEquals(HttpStatusCode.Created, published.status)
+
+            val after = nextLive()
+            assertEquals(before.cursor, after.cursor)
+            assertNotEquals(before.build, after.build)
         }
     }
 
