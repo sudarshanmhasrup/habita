@@ -42,7 +42,7 @@ ssh habita@<server-ip>
 ## 5. Copy the deployment files
 
 ```sh
-scp deploy/compose.yaml deploy/Caddyfile deploy/backup.sh deploy/.env.example habita@<server-ip>:/opt/habita/
+scp deploy/compose.yaml deploy/Caddyfile deploy/backup.sh deploy/deploy.sh deploy/.env.example habita@<server-ip>:/opt/habita/
 ```
 
 ## 6. Configure
@@ -100,6 +100,36 @@ curl -fsS https://<your-domain>/health
 To roll back, put the previous SHA back in `.env` and run the last two `docker compose` lines
 again. Editing `PROGRAM.md` works the same way. When `compose.yaml` itself changes, for example a
 new Caddy version, copy it over first and run `docker compose up -d`.
+
+## Deploying from GitHub Actions (optional)
+
+Instead of updating by hand, the Server workflow can deploy every merge to `main` itself, after the
+image is published. It runs `deploy.sh` on the server, which backs up, points `.env` at the new
+image, restarts the server, checks `/health`, and puts the previous image back if the server
+doesn't answer. Nothing deploys until you set it up:
+
+1. Copy `deploy.sh` to `/opt/habita` on the server (step 5 does it for a new server) and make sure
+   `.env` has `HABITA_IMAGE` and `HABITA_DOMAIN`.
+2. Make a key just for this, with no passphrase, on your machine:
+   `ssh-keygen -t ed25519 -f deploy_key -N ""`.
+3. Add its public half to `/home/habita/.ssh/authorized_keys` on the server, in front of the key
+   and on the same line, so it can run `deploy.sh` and nothing else:
+
+   ```
+   command="/opt/habita/deploy.sh",restrict ssh-ed25519 AAAA... habita-deploy
+   ```
+
+   The `habita` user can use sudo and Docker, so an unrestricted key would be as good as root. With
+   this line, a stolen key can only deploy a commit SHA of your own image, not log in.
+4. In the repository's Settings, Secrets and variables, Actions: add the secret `HABITA_DEPLOY_KEY`
+   (the private key file) and the variables `HABITA_DEPLOY_HOST` (the server's address, which also
+   switches deploying on) and `HABITA_DEPLOY_KNOWN_HOSTS` (the output of
+   `ssh-keyscan -t ed25519 <server-ip>`, checked against the fingerprint from your own login).
+   `HABITA_DEPLOY_USER` is optional and defaults to `habita`.
+5. Delete the private key file from your machine.
+
+A failed deploy fails the workflow run, so you get GitHub's email. Roll back by hand as described
+above, or by running `./deploy.sh <older-sha>` on the server.
 
 ## Backups
 
