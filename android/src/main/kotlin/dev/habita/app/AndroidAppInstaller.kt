@@ -25,6 +25,16 @@ class AndroidAppInstaller(private val context: Context) : AppInstaller {
     override val platform = "android"
     override val installingHint = "Confirm the install when Android asks."
 
+    private val folder get() = File(context.cacheDir, "updates")
+
+    init {
+        // A build that is now installed, or older, is never needed again.
+        folder.listFiles()?.forEach { file ->
+            val code = Regex("""habita-(\d+)\.apk""").matchEntire(file.name)?.groupValues?.get(1)?.toIntOrNull()
+            if (code == null || code <= versionCode) file.delete()
+        }
+    }
+
     override suspend fun install(
         release: AppRelease,
         download: suspend (onProgress: (Float) -> Unit, write: (ByteArray, Int) -> Unit) -> Unit,
@@ -41,20 +51,32 @@ class AndroidAppInstaller(private val context: Context) : AppInstaller {
         }
 
         val apk = withContext(Dispatchers.IO) {
-            val folder = File(context.cacheDir, "updates").apply { mkdirs() }
-            folder.listFiles()?.forEach { it.delete() }
+            folder.mkdirs()
             val file = File(folder, "habita-${release.versionCode}.apk")
+            // Anything else here is an older build or a half download.
+            folder.listFiles()?.filter { it != file }?.forEach { it.delete() }
+            // A finished download stays until it is installed, so backing out of Android's install
+            // screen and tapping Install again doesn't download the same build twice.
+            if (file.isThis(release)) {
+                onProgress(1f)
+                return@withContext file
+            }
+            val part = File(folder, "${file.name}.part")
             val digest = MessageDigest.getInstance("SHA-256")
-            file.outputStream().use { out ->
+            part.outputStream().use { out ->
                 download(onProgress) { bytes, count ->
                     out.write(bytes, 0, count)
                     digest.update(bytes, 0, count)
                 }
             }
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            if (sha256 != release.sha256 || file.length() != release.sizeBytes) {
-                file.delete()
+            if (sha256 != release.sha256 || part.length() != release.sizeBytes) {
+                part.delete()
                 throw UpdateException("The download was damaged. Tap Install to try again.")
+            }
+            if (!part.renameTo(file)) {
+                part.delete()
+                throw UpdateException("Couldn't save the update. Tap Install to try again.")
             }
             file
         }
@@ -78,8 +100,24 @@ class AndroidAppInstaller(private val context: Context) : AppInstaller {
                 )
                 session.commit(callback.intentSender)
             }
-            apk.delete()
+            // The file stays: if the user backs out of Android's install screen, it is used
+            // again. The next start deletes it once this build is installed.
         }
+    }
+
+    /** Whether this file is the finished download of [release], checked against the server's SHA-256. */
+    private fun File.isThis(release: AppRelease): Boolean {
+        if (!isFile || length() != release.sizeBytes) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) } == release.sha256
     }
 }
 
