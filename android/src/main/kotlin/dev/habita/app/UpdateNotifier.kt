@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * closed. It runs on the phone's alarm, with no push service: the alarm wakes the app every few
  * hours to ask the server, and while the app is running the server's own "new build" message
  * reaches it at once. Each build is announced once; tapping the notification opens the app, whose
- * update card does the install.
+ * update card does the install. Each merge to main that touches the app publishes a new build, so
+ * merging any app change is how to see it.
  */
 object UpdateNotifier {
     private const val CHANNEL = "updates"
