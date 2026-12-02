@@ -39,6 +39,8 @@ jobs:
                     :core:desktopTest
                     :feature:gym:desktopTest
                     :feature:expense:desktopTest
+                    :feature:routine:desktopTest
+                    :feature:food:desktopTest
                     :server:verifySqlDelightMigration
                     :core:verifySqlDelightMigration
                     :feature:gym:verifySqlDelightMigration
