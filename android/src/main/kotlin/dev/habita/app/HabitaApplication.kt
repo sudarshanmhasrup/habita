@@ -1,11 +1,14 @@
 package dev.habita.app
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import dev.habita.app.compose.HabitaApp
 import dev.habita.app.core.AppConfig
 import dev.habita.app.core.data.AndroidDatabaseFactory
+import dev.habita.app.core.update.UpdateState
 import dev.habita.app.feature.expense.ExpenseFeature
 import dev.habita.app.feature.expense.android.ExpenseHost
 import dev.habita.app.feature.food.FoodFeature
@@ -14,6 +17,10 @@ import dev.habita.app.feature.food.android.RefillReminder
 import dev.habita.app.feature.gym.GymFeature
 import dev.habita.app.feature.gym.android.GymHost
 import dev.habita.app.feature.gym.android.WaistReminder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class HabitaApplication : Application(), ExpenseHost, GymHost, FoodHost {
     /** Created on first use and kept for the life of the process. */
@@ -33,6 +40,37 @@ class HabitaApplication : Application(), ExpenseHost, GymHost, FoodHost {
         super.onCreate()
         WaistReminder.schedule(this)
         RefillReminder.schedule(this)
+        UpdateNotifier.schedule(this)
+        announceUpdatesInBackground()
+    }
+
+    /**
+     * The server says a new build is out while the app runs. With no screen open, that becomes a
+     * notification; with one open, the update card already shows it.
+     */
+    private fun announceUpdatesInBackground() {
+        var open = 0
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                open++
+                UpdateNotifier.dismiss(this@HabitaApplication)
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                open--
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            app.updates?.state?.collect { state ->
+                if (state is UpdateState.Available && open == 0) UpdateNotifier.announce(this@HabitaApplication, state.release)
+            }
+        }
     }
 
     override val expense: ExpenseFeature get() = app.expense
