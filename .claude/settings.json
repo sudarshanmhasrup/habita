@@ -22,8 +22,7 @@
             "Edit(/gradle/libs.versions.toml)",
             "Edit(/scripts/sign-apk.sh)",
             "Edit(/server/src/main/kotlin/dev/habita/server/auth/**)",
-            "Edit(/AGENTS.md)",
-            "Edit(/CLAUDE.md)"
+            "Edit(/AGENTS.md)"
         ]
     },
     "hooks": {

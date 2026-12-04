@@ -64,3 +64,11 @@ skipping or deleting it.
 Anything under `server/.../auth/`, `Application.kt`'s plugins and routing, sync code, `.sqm`
 files and `databases/`, `gradle/libs.versions.toml`, `deploy/`, `.github/`, signing files,
 `.claude/`, and any diff that edits or deletes tests.
+## Claude Code
+
+- `.claude/settings.json` asks before editing deploy files, workflows, signing, the auth code,
+  the version catalog and `.claude/` itself; denies reading secrets; and blocks force-pushes and
+  pushes to `main`.
+- A hook blocks edits to committed migrations and schema snapshots; add a new `N.sqm` instead.
+- Claude Code reads this file through the owner's global `SessionStart` hook; there is no
+  `CLAUDE.md`.
