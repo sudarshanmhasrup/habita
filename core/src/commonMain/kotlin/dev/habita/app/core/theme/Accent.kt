@@ -2,6 +2,7 @@ package dev.habita.app.core.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -156,6 +157,38 @@ enum class Accent(
     /** True for a whole look with its own page colour; false for a plain theme colour. */
     val isStyle: Boolean get() = style != null
 
+    /** The fonts: a style's own pair, else the plain Unbounded and Manrope. */
+    val fonts: FontSet
+        get() = when (this) {
+            DIAL -> FontSet.ARCHIVO
+            PAPER -> FontSet.ZEN_KAKU
+            POSTER -> FontSet.INTER_TIGHT
+            CHALK -> FontSet.BARLOW
+            TONAL -> FontSet.FIGTREE
+            RECEIPT -> FontSet.PLEX_MONO
+            RIVER -> FontSet.MANROPE
+            FOCUS -> FontSet.BRICOLAGE
+            NIGHT -> FontSet.SORA
+            STAMPS -> FontSet.GABARITO
+            else -> FontSet.HABITA
+        }
+
+    /** Corners, card edges and the page behind: a style's own, else the plain look's. */
+    val shapes: HabitaShapes
+        get() = when (this) {
+            DIAL -> DialShapes
+            PAPER -> PaperShapes
+            POSTER -> PosterShapes
+            CHALK -> ChalkShapes
+            TONAL -> TonalShapes
+            RECEIPT -> ReceiptShapes
+            RIVER -> RiverShapes
+            FOCUS -> FocusShapes
+            NIGHT -> NightShapes
+            STAMPS -> StampShapes
+            else -> PlainShapes
+        }
+
     /** The swatch shown in the picker. */
     fun swatch(dark: Boolean): Color = if (dark) this.dark else light
 
@@ -225,6 +258,18 @@ enum class Accent(
         fun fromId(id: String?): Accent = entries.firstOrNull { it.id == id } ?: Default
     }
 }
+
+private val PlainShapes = HabitaShapes()
+private val DialShapes = HabitaShapes(cardRadius = 28.dp, controlRadius = 20.dp, edge = CardEdge.LEDGE)
+private val PaperShapes = HabitaShapes(cardRadius = 4.dp, controlRadius = 4.dp, edge = CardEdge.LINE, page = PageDecor.GRID)
+private val PosterShapes = HabitaShapes(cardRadius = 0.dp, edge = CardEdge.FLAT)
+private val ChalkShapes = HabitaShapes(cardRadius = 16.dp, controlRadius = 14.dp, edge = CardEdge.LINE)
+private val TonalShapes = HabitaShapes(cardRadius = 28.dp, edge = CardEdge.FLAT)
+private val ReceiptShapes = HabitaShapes(cardRadius = 0.dp, controlRadius = 0.dp, edge = CardEdge.LIFTED)
+private val RiverShapes = HabitaShapes(cardRadius = 18.dp, edge = CardEdge.FLAT)
+private val FocusShapes = HabitaShapes(cardRadius = 30.dp, edge = CardEdge.FLAT)
+private val NightShapes = HabitaShapes(cardRadius = 24.dp, edge = CardEdge.LINE, page = PageDecor.GLOW)
+private val StampShapes = HabitaShapes(cardRadius = 22.dp, edge = CardEdge.INK)
 
 /** A style's own palettes; a missing one is built from the style's colour. */
 private class Style(val light: HabitaColors? = null, val dark: HabitaColors? = null) {

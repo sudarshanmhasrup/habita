@@ -55,6 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.runtime.ReadOnlyComposable
+import dev.habita.app.core.theme.CardEdge
+import dev.habita.app.core.theme.PageDecor
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -82,8 +90,13 @@ import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
 import kotlinx.coroutines.delay
 
-val CardShape = RoundedCornerShape(24.dp)
-val ControlShape = RoundedCornerShape(percent = 50)
+/** The corner of a card in the current look. */
+val CardShape: Shape
+    @Composable @ReadOnlyComposable get() = HabitaTheme.shapes.card
+
+/** The corner of a button or chip in the current look: a pill in most. */
+val ControlShape: Shape
+    @Composable @ReadOnlyComposable get() = HabitaTheme.shapes.control
 private val TagShape = RoundedCornerShape(percent = 50)
 
 /** Plain text in the theme's colors. */
@@ -121,18 +134,38 @@ fun HabitaScreen(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = HabitaTheme.colors
+    val page = HabitaTheme.shapes.page
     BoxWithConstraints(
         modifier
             .fillMaxSize()
             .background(colors.background)
             .drawBehind {
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to colors.backgroundTop,
-                        1f to colors.background,
-                        endY = size.height * 0.45f,
-                    ),
-                )
+                when (page) {
+                    PageDecor.GLOW -> drawRect(
+                        Brush.radialGradient(
+                            0f to colors.backgroundTop,
+                            1f to colors.background,
+                            center = Offset(size.width / 2, 0f),
+                            radius = maxOf(size.width, size.height * 0.6f),
+                        ),
+                    )
+                    else -> drawRect(
+                        Brush.verticalGradient(
+                            0f to colors.backgroundTop,
+                            1f to colors.background,
+                            endY = size.height * 0.45f,
+                        ),
+                    )
+                }
+                if (page == PageDecor.GRID) {
+                    // Graph paper: faint lines every 18 dp.
+                    val step = 18.dp.toPx()
+                    val line = colors.border.copy(alpha = 0.45f)
+                    var x = 0f
+                    while (x < size.width) { drawLine(line, Offset(x, 0f), Offset(x, size.height), 1f); x += step }
+                    var y = 0f
+                    while (y < size.height) { drawLine(line, Offset(0f, y), Offset(size.width, y), 1f); y += step }
+                }
             }
             .windowInsetsPadding(WindowInsets.safeDrawing.union(LocalTitleBarInsets.current))
             .imePadding(),
@@ -209,30 +242,50 @@ fun HabitaCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = HabitaTheme.colors
+    val shapes = HabitaTheme.shapes
+    val shape = shapes.card
     val interaction = remember { MutableInteractionSource() }
     val plainCard = color == colors.card
+    val ink = colors.text
     Column(
         modifier
             .then(if (onClick != null) Modifier.pressScale(interaction, 0.985f) else Modifier)
             .then(
-                if (plainCard && !colors.isDark && color == colors.background) {
-                    Modifier.shadow(10.dp, CardShape, ambientColor = CardShadow, spotColor = CardShadow)
-                } else {
-                    Modifier
+                when (shapes.edge) {
+                    CardEdge.SOFT -> if (plainCard && !colors.isDark && color == colors.background) {
+                        Modifier.shadow(10.dp, shape, ambientColor = CardShadow, spotColor = CardShadow)
+                    } else {
+                        Modifier
+                    }
+                    CardEdge.LIFTED -> Modifier.shadow(14.dp, shape, ambientColor = CardShadow, spotColor = CardShadow)
+                    // A hard, printed shadow down and to the right.
+                    CardEdge.INK -> Modifier.drawBehind {
+                        val offset = 5.dp.toPx()
+                        val outline = shape.createOutline(size, layoutDirection, this)
+                        translate(offset, offset) { drawOutline(outline, ink) }
+                    }
+                    else -> Modifier
                 },
             )
-            .clip(CardShape)
+            .clip(shape)
             .background(
-                if (color == HabitaTheme.colors.card) {
-                    Brush.verticalGradient(listOf(HabitaTheme.colors.cardTop, color))
+                if (color == colors.card && shapes.edge == CardEdge.SOFT) {
+                    Brush.verticalGradient(listOf(colors.cardTop, color))
                 } else {
                     SolidColor(color)
                 },
             )
             .then(
                 when {
-                    borderColor != Color.Transparent -> Modifier.border(1.dp, borderColor, CardShape)
-                    plainCard && colors.isDark -> Modifier.border(1.dp, colors.border, CardShape)
+                    borderColor != Color.Transparent -> Modifier.border(1.dp, borderColor, shape)
+                    shapes.edge == CardEdge.INK -> Modifier.border(2.dp, ink, shape)
+                    shapes.edge == CardEdge.LINE -> Modifier.border(1.5.dp, colors.border, shape)
+                    shapes.edge == CardEdge.LEDGE -> Modifier.drawWithContent {
+                        drawContent()
+                        val ledge = 3.dp.toPx()
+                        drawRect(colors.border, Offset(0f, size.height - ledge), Size(size.width, ledge))
+                    }
+                    plainCard && colors.isDark && shapes.edge == CardEdge.SOFT -> Modifier.border(1.dp, colors.border, shape)
                     else -> Modifier
                 },
             )
@@ -249,12 +302,13 @@ private val CardShadow = Color(0xFF5A4A2A).copy(alpha = 0.10f)
 @Composable
 fun DashedCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val border = HabitaTheme.colors.border
+    val radius = HabitaTheme.shapes.cardRadius
     Column(
         modifier
             .drawBehind {
                 drawRoundRect(
                     color = border,
-                    cornerRadius = CornerRadius(24.dp.toPx()),
+                    cornerRadius = CornerRadius(radius.toPx()),
                     style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
                 )
             }
@@ -444,8 +498,8 @@ fun LabeledField(
             modifier = fieldModifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .background(colors.card, RoundedCornerShape(16.dp))
-                .border(if (focused) 1.5.dp else 1.dp, if (focused) colors.accent else colors.border, RoundedCornerShape(16.dp)),
+                .background(colors.card, HabitaTheme.shapes.field)
+                .border(if (focused) 1.5.dp else 1.dp, if (focused) colors.accent else colors.border, HabitaTheme.shapes.field),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) { inner() }
             },

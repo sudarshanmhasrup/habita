@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 
 private val LocalColors = staticCompositionLocalOf { Accent.Default.palette(dark = false) }
 private val LocalTypography = staticCompositionLocalOf<HabitaTypography> { error("No HabitaTheme") }
+private val LocalShapes = staticCompositionLocalOf { HabitaShapes() }
+private val LocalAccent = staticCompositionLocalOf { Accent.Default }
 
 /**
  * The app's look: light or dark, in the palette of [accent], which tints the page, cards, borders
@@ -24,7 +26,9 @@ fun HabitaTheme(darkTheme: Boolean, accent: Accent = Accent.Default, content: @C
     val colors = animated(accent.palette(darkTheme))
     CompositionLocalProvider(
         LocalColors provides colors,
-        LocalTypography provides habitaTypography(),
+        LocalTypography provides habitaTypography(accent.fonts),
+        LocalShapes provides accent.shapes,
+        LocalAccent provides accent,
         LocalIndication provides PressIndication(colors.text),
         LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f)),
         content = content,
@@ -37,6 +41,13 @@ object HabitaTheme {
 
     val typography: HabitaTypography
         @Composable @ReadOnlyComposable get() = LocalTypography.current
+
+    val shapes: HabitaShapes
+        @Composable @ReadOnlyComposable get() = LocalShapes.current
+
+    /** The chosen colour or style, for screens that lay out differently per style. */
+    val accent: Accent
+        @Composable @ReadOnlyComposable get() = LocalAccent.current
 }
 
 @Composable
