@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,8 +50,8 @@ import dev.habita.app.core.ui.PrimaryButton
 import dev.habita.app.core.ui.Scrim
 
 /**
- * The theme: light or dark, and the accent colour. Each tap applies at once, so the screen behind
- * shows the result; the choice is saved and synced to every device.
+ * The theme: light or dark, and an accent colour or a whole style. Each tap applies at once, so
+ * the screen behind shows the result; the choice is saved and synced to every device.
  */
 @Composable
 internal fun BoxScope.ThemeSheet(
@@ -68,7 +71,7 @@ internal fun BoxScope.ThemeSheet(
         enter = slideInVertically(tween(Motion.MEDIUM, easing = Motion.Ease)) { it } + fadeIn(),
         exit = slideOutVertically(tween(Motion.SHORT)) { it } + fadeOut(),
     ) {
-        HabitaCard(Modifier.fillMaxWidth().padding(Space.item)) {
+        HabitaCard(Modifier.fillMaxWidth().padding(Space.item).verticalScroll(rememberScrollState())) {
             HText("Theme", type.title)
             Gap(2.dp)
             HText("Saved to your account, so every device matches.", type.caption, color = colors.muted)
@@ -82,27 +85,44 @@ internal fun BoxScope.ThemeSheet(
             Gap(Space.card)
             Overline("Colour")
             Gap(Space.item)
-            Accent.entries.chunked(3).forEachIndexed { row, accents ->
-                if (row > 0) Gap(Space.item)
-                Row(Modifier.fillMaxWidth()) {
-                    accents.forEach { option ->
-                        Swatch(option, selected = option == accent, darkTheme = darkTheme, modifier = Modifier.weight(1f)) { onAccent(option) }
-                    }
-                }
-            }
+            SwatchRows(Accent.entries.filterNot { it.isStyle }, perRow = 3, accent, darkTheme, onAccent)
+            Gap(Space.card)
+            Overline("Style")
+            Gap(2.dp)
+            HText("A whole look, page colour included.", type.caption, color = colors.muted)
+            Gap(Space.item)
+            SwatchRows(Accent.entries.filter { it.isStyle }, perRow = 5, accent, darkTheme, onAccent)
             Gap(Space.section)
             PrimaryButton("Done", onClose, Modifier.fillMaxWidth())
         }
     }
 }
 
-/** A colour dot with its name; the chosen one is ringed and checked. */
+/** [options] laid out [perRow] to a row. */
+@Composable
+private fun ColumnScope.SwatchRows(options: List<Accent>, perRow: Int, accent: Accent, darkTheme: Boolean, onAccent: (Accent) -> Unit) {
+    options.chunked(perRow).forEachIndexed { row, accents ->
+        if (row > 0) Gap(Space.item)
+        Row(Modifier.fillMaxWidth()) {
+            accents.forEach { option ->
+                Swatch(option, selected = option == accent, darkTheme = darkTheme, modifier = Modifier.weight(1f)) { onAccent(option) }
+            }
+        }
+    }
+}
+
+/**
+ * A colour dot with its name; the chosen one is ringed and checked. A style's dot is its page
+ * colour with its main button colour in the middle.
+ */
 @Composable
 private fun Swatch(accent: Accent, selected: Boolean, darkTheme: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     val scale by animateFloatAsState(if (selected) 1f else 0.86f, tween(Motion.SHORT), label = "swatch")
-    val color = accent.swatch(darkTheme)
+    val look = accent.palette(darkTheme)
+    val color = if (accent.isStyle) look.background else accent.swatch(darkTheme)
+    val ring = if (accent.isStyle) colors.text else color
     Column(
         modifier
             .clickable(role = Role.RadioButton, onClick = onClick)
@@ -116,7 +136,7 @@ private fun Swatch(accent: Accent, selected: Boolean, darkTheme: Boolean, modifi
         Box(
             Modifier
                 .size(52.dp)
-                .border(2.dp, if (selected) color else Color.Transparent, CircleShape)
+                .border(2.dp, if (selected) ring else Color.Transparent, CircleShape)
                 .padding(5.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -127,11 +147,14 @@ private fun Swatch(accent: Accent, selected: Boolean, darkTheme: Boolean, modifi
                         scaleX = scale
                         scaleY = scale
                     }
-                    .background(color, CircleShape),
+                    .background(color, CircleShape)
+                    .border(1.dp, if (accent.isStyle) look.border else Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                if (selected) {
-                    HIcon(
+                when {
+                    accent.isStyle && selected -> HIcon(HabitaIcons.Check, contentDescription = null, modifier = Modifier.size(20.dp), tint = look.text)
+                    accent.isStyle -> Box(Modifier.size(14.dp).background(look.highlight, CircleShape))
+                    selected -> HIcon(
                         HabitaIcons.Check,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
