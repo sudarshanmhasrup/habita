@@ -52,7 +52,8 @@ import dev.habita.app.feature.routine.RoutineToday
 /**
  * The only screen: the date, a greeting and today at a glance. The routine card ticks the next
  * task of the day, the gym card starts today's workout in one tap, and the expense card shows
- * what's left this month and adds a payment.
+ * what's left this month and adds a payment. A style lays the same day out its own way
+ * ([StyleHero] and [StyleBody]).
  */
 @Composable
 internal fun HomeScreen(
@@ -82,6 +83,17 @@ internal fun HomeScreen(
     val type = HabitaTheme.typography
     val wide = LocalWideLayout.current
     var themeOpen by remember { mutableStateOf(false) }
+    val today = HomeToday(gym, expense, routine, food)
+    val actions = HomeActions(
+        startWorkout = onStartWorkout,
+        openGym = onOpenGym,
+        openRoutine = onOpenRoutine,
+        openFood = onOpenFood,
+        refillFood = onFoodRefill,
+        routineDone = onRoutineDone,
+        openExpense = onOpenExpense,
+        addExpense = onAddExpense,
+    )
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -107,11 +119,17 @@ internal fun HomeScreen(
                     }
                 }
                 Gap(Space.section)
+                if (accent.isStyle) StyleHero(accent, today, actions)
             },
             second = {
                 if (update != UpdateState.None) {
                     UpdateCard(update, onInstallUpdate, Modifier.appear(0))
                     Gap(Space.item)
+                }
+                if (accent.isStyle) {
+                    StyleBody(accent, today, actions)
+                    Gap(Space.card)
+                    return@TwoPane
                 }
                 if (routine != null) {
                     RoutineCard(routine, onOpenRoutine, onRoutineDone, Modifier.appear(1))
@@ -185,7 +203,7 @@ private fun UpdateCard(update: UpdateState, onInstall: () -> Unit, modifier: Mod
  * there's a plan, a nudge to add one.
  */
 @Composable
-private fun FoodCard(food: FoodToday, onOpen: () -> Unit, onRefill: () -> Unit, modifier: Modifier) {
+internal fun FoodCard(food: FoodToday, onOpen: () -> Unit, onRefill: () -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     HabitaCard(modifier.fillMaxWidth(), onClick = onOpen) {
@@ -222,7 +240,7 @@ private fun FoodCard(food: FoodToday, onOpen: () -> Unit, onRefill: () -> Unit, 
 
 /** Today's routine: how much is done, the next task, and a button that ticks it. */
 @Composable
-private fun RoutineCard(routine: RoutineToday, onOpen: () -> Unit, onDone: (String) -> Unit, modifier: Modifier) {
+internal fun RoutineCard(routine: RoutineToday, onOpen: () -> Unit, onDone: (String) -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     HabitaCard(modifier.fillMaxWidth(), onClick = onOpen) {
@@ -250,13 +268,13 @@ private fun RoutineCard(routine: RoutineToday, onOpen: () -> Unit, onDone: (Stri
 }
 
 @Composable
-private fun GymCard(gym: GymToday, onStart: (String) -> Unit, onOpen: () -> Unit, modifier: Modifier) {
+internal fun GymCard(gym: GymToday, onStart: (String) -> Unit, onOpen: () -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     HabitaCard(modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Overline(if (gym.inProgress) "Gym · in progress" else "Gym · up next", Modifier.weight(1f), color = colors.accent)
-            HText(weekLine(gym.workoutsThisWeek), type.caption, color = colors.muted)
+            HText(weekLineOf(gym.workoutsThisWeek), type.caption, color = colors.muted)
         }
         Gap(Space.inside)
         HText(gym.name, type.headline)
@@ -302,7 +320,7 @@ private fun WeekDots(trained: Set<Int>, today: Int) {
 }
 
 @Composable
-private fun ExpenseCard(expense: ExpenseToday, onOpen: () -> Unit, onAdd: () -> Unit, modifier: Modifier) {
+internal fun ExpenseCard(expense: ExpenseToday, onOpen: () -> Unit, onAdd: () -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     HabitaCard(modifier.fillMaxWidth(), onClick = onOpen) {
@@ -356,7 +374,7 @@ private fun ExpenseCard(expense: ExpenseToday, onOpen: () -> Unit, onAdd: () -> 
     }
 }
 
-private fun weekLine(count: Int): String = when (count) {
+internal fun weekLineOf(count: Int): String = when (count) {
     0 -> "None yet this week"
     1 -> "1 this week"
     else -> "$count this week"
