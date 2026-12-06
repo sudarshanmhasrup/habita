@@ -1,0 +1,5 @@
+-- Version 6: phones that receive push notifications, by their Firebase token.
+CREATE TABLE push_device (
+    token TEXT NOT NULL PRIMARY KEY,
+    created_at INTEGER NOT NULL
+);

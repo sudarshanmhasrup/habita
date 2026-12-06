@@ -1,0 +1,15 @@
+-- Phones that receive push notifications. The token is the address Firebase gives each app
+-- install; it is not a secret that grants access to anything here.
+CREATE TABLE push_device (
+    token TEXT NOT NULL PRIMARY KEY,
+    created_at INTEGER NOT NULL
+);
+
+upsert:
+INSERT OR REPLACE INTO push_device (token, created_at) VALUES (?, ?);
+
+all:
+SELECT token FROM push_device ORDER BY created_at;
+
+delete:
+DELETE FROM push_device WHERE token = ?;
