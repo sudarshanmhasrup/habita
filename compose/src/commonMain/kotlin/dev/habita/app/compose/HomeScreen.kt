@@ -53,7 +53,7 @@ import dev.habita.app.feature.routine.RoutineToday
  * The only screen: the date, a greeting and today at a glance. The routine card ticks the next
  * task of the day, the gym card starts today's workout in one tap, and the expense card shows
  * what's left this month and adds a payment. A style lays the same day out its own way
- * ([StyleHero] and [StyleBody]).
+ * ([StyleHero] and [StyleBody]). With the mascot on, Pip sits under the greeting ([MascotCard]).
  */
 @Composable
 internal fun HomeScreen(
@@ -62,6 +62,7 @@ internal fun HomeScreen(
     dateLabel: String,
     darkTheme: Boolean,
     accent: Accent,
+    mascot: Boolean,
     gym: GymToday?,
     expense: ExpenseToday?,
     routine: RoutineToday?,
@@ -70,6 +71,7 @@ internal fun HomeScreen(
     onInstallUpdate: () -> Unit,
     onDarkTheme: (Boolean) -> Unit,
     onAccent: (Accent) -> Unit,
+    onMascot: (Boolean) -> Unit,
     onStartWorkout: (workoutId: String) -> Unit,
     onOpenGym: () -> Unit,
     onOpenRoutine: () -> Unit,
@@ -118,6 +120,10 @@ internal fun HomeScreen(
                         HText(userName, type.display)
                     }
                 }
+                if (mascot) {
+                    Gap(Space.card)
+                    MascotCard(hour, today, Modifier.appear(1))
+                }
                 Gap(Space.section)
                 if (accent.isStyle) StyleHero(accent, today, actions)
             },
@@ -155,8 +161,10 @@ internal fun HomeScreen(
         visible = themeOpen,
         darkTheme = darkTheme,
         accent = accent,
+        mascot = mascot,
         onDarkTheme = onDarkTheme,
         onAccent = onAccent,
+        onMascot = onMascot,
         onClose = { themeOpen = false },
     )
     }
