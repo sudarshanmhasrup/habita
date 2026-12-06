@@ -17,6 +17,10 @@ import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
 import dev.habita.app.core.ui.Chip
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
+import dev.habita.app.core.ui.PipSays
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
 import dev.habita.app.core.ui.LocalWideLayout
@@ -66,6 +70,18 @@ internal fun MealsScreen(
             Gap(Space.tiny)
             HText("Every meal, its recipe, and what's left in the pantry.", type.body, color = colors.muted)
             Gap(Space.item)
+            if (LocalMascot.current) {
+                PipSays(
+                    text = when {
+                        plan == null -> "Give me a meal plan and I'll cook along."
+                        refillQuestion != null -> "The pantry is running low. Time for a refill?"
+                        else -> "Chef Pip says: ${plan.proteinGrams} g of protein today. You've got this."
+                    },
+                    mood = if (plan != null && refillQuestion != null) PipMood.WORRIED else PipMood.HAPPY,
+                    prop = PipProp.CHEF_HAT,
+                )
+                Gap(Space.item)
+            }
             if (plan == null) {
                 HabitaCard(Modifier.fillMaxWidth().appear(0)) {
                     HText("No plan yet", type.title)

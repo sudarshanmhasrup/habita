@@ -26,6 +26,10 @@ import androidx.compose.ui.unit.dp
 import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.Pip
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
 import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
@@ -65,7 +69,11 @@ internal fun SummaryScreen(
             contentPadding = PaddingValues(horizontal = Space.screen, vertical = Space.card),
             first = {
                 Gap(Space.card)
-                DoneBadge()
+                if (LocalMascot.current) {
+                    Pip(PipMood.PROUD, Modifier.size(width = 88.dp, height = 96.dp), prop = PipProp.MEDAL)
+                } else {
+                    DoneBadge()
+                }
                 Gap(Space.card)
                 Overline("Workout done", color = colors.accent)
                 Gap(Space.inside)

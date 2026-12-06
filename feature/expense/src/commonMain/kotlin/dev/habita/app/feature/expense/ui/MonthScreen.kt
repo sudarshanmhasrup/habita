@@ -43,6 +43,10 @@ import dev.habita.app.core.ui.CountingText
 import dev.habita.app.core.ui.ControlShape
 import dev.habita.app.core.ui.Divider
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
+import dev.habita.app.core.ui.PipSays
 import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
@@ -126,6 +130,20 @@ internal fun MonthScreen(
                     Gap(Space.item)
                 }
                 if (summary != null) Overview(summary, onBudget, Modifier.appear(0))
+                if (summary != null && LocalMascot.current) {
+                    Gap(Space.item)
+                    val over = summary.incomePaise > 0 && summary.leftPaise < 0
+                    PipSays(
+                        text = when {
+                            summary.incomePaise <= 0 -> "${formatRupees(summary.spentPaise)} spent so far. Set an income and I'll watch what's left."
+                            over -> "We're ${formatRupees(-summary.leftPaise)} over. Let's slow down a little."
+                            summary.unsorted.isNotEmpty() -> "${summary.unsorted.size} to sort. Give every rupee a home!"
+                            else -> "${formatRupees(summary.leftPaise)} left. Every rupee has a job."
+                        },
+                        mood = if (over) PipMood.WORRIED else PipMood.HAPPY,
+                        prop = PipProp.COIN,
+                    )
+                }
                 if (sms.supported && month == thisMonth) {
                     Gap(Space.item)
                     SmsCard(sms, onImport)

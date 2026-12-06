@@ -98,7 +98,7 @@ internal fun BoxScope.ThemeSheet(
             Gap(Space.card)
             Overline("Mascot")
             Gap(2.dp)
-            HText("Pip, a little buddy on home who talks about your day.", type.caption, color = colors.muted)
+            HText("Pip, a little buddy who turns up around the app, dressed for each part.", type.caption, color = colors.muted)
             Gap(Space.inside)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.inside)) {
                 Chip("Off", selected = !mascot, onClick = { onMascot(false) }, modifier = Modifier.weight(1f))
