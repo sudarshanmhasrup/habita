@@ -25,6 +25,11 @@ import dev.habita.app.core.Core
 import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.ui.appear
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.Pip
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
+import androidx.compose.foundation.layout.size
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaScreen
 import dev.habita.app.core.ui.LabeledField
@@ -65,6 +70,14 @@ private fun LoginContent(
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 // The wordmark arrives first, then the form, one part after another.
+                if (LocalMascot.current) {
+                    Pip(
+                        mood = if (state.error != null) PipMood.WORRIED else PipMood.HAPPY,
+                        modifier = Modifier.size(width = 76.dp, height = 84.dp).appear(0),
+                        prop = PipProp.WAVE,
+                    )
+                    Gap(8.dp)
+                }
                 HText("habita", type.wordmark, modifier = Modifier.appear(0))
                 Gap(8.dp)
                 HText("Your personal space.", type.body, color = colors.muted, modifier = Modifier.appear(1))

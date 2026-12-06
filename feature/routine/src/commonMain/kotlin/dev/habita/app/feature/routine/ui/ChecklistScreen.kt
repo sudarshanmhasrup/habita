@@ -30,6 +30,10 @@ import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
 import dev.habita.app.core.ui.Divider
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
+import dev.habita.app.core.ui.PipSays
 import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
@@ -74,6 +78,21 @@ internal fun ChecklistScreen(
             HText("Keep an eye on these and get them done ASAP. Reset when you start over.", type.body, color = colors.muted)
             Gap(Space.item)
             Overview(checklist, canUndoReset, onReset, onUndoReset, Modifier.appear(0))
+            if (LocalMascot.current) {
+                Gap(Space.item)
+                val next = checklist.next?.second?.title
+                val allDone = checklist.total > 0 && checklist.done == checklist.total
+                PipSays(
+                    text = when {
+                        checklist.total == 0 -> "Add a section and I'll keep watch."
+                        allDone || next == null -> "All done! Gold star for you."
+                        checklist.done == 0 -> "Let's start with: $next."
+                        else -> "${checklist.done} of ${checklist.total} done. Next: $next."
+                    },
+                    mood = if (allDone) PipMood.PROUD else PipMood.HAPPY,
+                    prop = PipProp.CLIPBOARD,
+                )
+            }
         },
         second = {
             if (wide) Gap(56.dp)

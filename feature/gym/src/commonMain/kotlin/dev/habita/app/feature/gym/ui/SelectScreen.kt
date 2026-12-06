@@ -31,6 +31,10 @@ import dev.habita.app.core.ui.appear
 import dev.habita.app.core.ui.Chip
 import dev.habita.app.core.ui.Divider
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.PipMood
+import dev.habita.app.core.ui.PipProp
+import dev.habita.app.core.ui.PipSays
 import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
@@ -106,6 +110,21 @@ internal fun SelectScreen(
             Gap(Space.card)
             WeekStrip(thisWeek, weekStart, now)
             Gap(Space.section)
+            if (LocalMascot.current) {
+                val done = thisWeek.size
+                PipSays(
+                    text = when {
+                        data.active != null -> "A workout is waiting for you. Let's finish it!"
+                        done == 0 -> "New week, fresh start. Let's lift!"
+                        done == 1 -> "1 workout this week. Keep it rolling!"
+                        done < 3 -> "$done workouts this week. Keep it rolling!"
+                        else -> "$done workouts this week. You're on fire!"
+                    },
+                    mood = if (done >= 3) PipMood.PROUD else PipMood.HAPPY,
+                    prop = PipProp.DUMBBELL,
+                )
+                Gap(Space.item)
+            }
             data.active?.let { InProgressCard(it, onResume) { asking = Ask.DISCARD } }
             data.suggested?.let { workout ->
                 if (data.active == null) {

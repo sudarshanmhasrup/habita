@@ -53,6 +53,9 @@ import dev.habita.app.core.theme.Space
 import dev.habita.app.core.ui.ControlShape
 import dev.habita.app.core.ui.Divider
 import dev.habita.app.core.ui.Gap
+import dev.habita.app.core.ui.LocalMascot
+import dev.habita.app.core.ui.PipProp
+import dev.habita.app.core.ui.PipSays
 import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
@@ -374,6 +377,13 @@ private fun RestContent(
                     HText(formatTimer(remaining), type.timer)
                     HText("of ${formatTimer(rest.totalMillis)}", type.caption, color = colors.muted)
                 }
+            }
+            if (LocalMascot.current) {
+                Gap(Space.item)
+                PipSays(
+                    text = if (remaining > 10_000) "Breathe. Sip some water." else "Almost time. Next set coming up!",
+                    prop = PipProp.BOTTLE,
+                )
             }
             if (onUndo != null) {
                 Gap(Space.item)

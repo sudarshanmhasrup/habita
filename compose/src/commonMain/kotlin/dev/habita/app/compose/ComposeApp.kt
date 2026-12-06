@@ -3,6 +3,7 @@ package dev.habita.app.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.ui.HabitaScreen
+import dev.habita.app.core.ui.LocalMascot
 import dev.habita.app.core.ui.ScreenTransition
 import dev.habita.app.core.update.UpdateState
 import dev.habita.app.feature.auth.LoginScreen
@@ -71,56 +73,59 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     LaunchedEffect(foodRequest) { if (foodRequest != null) screen = Screen.Food }
 
     HabitaTheme(darkTheme, accent) {
-        // Home is the root: opening a feature slides forward, leaving it slides back.
-        // The two screens fade through each other, so the theme's background sits behind them;
-        // otherwise the window's white shows through and dark mode flashes on every switch.
-        ScreenTransition(
-            target = if (loggedOut) null else screen,
-            isForward = { from, to -> from == null || (from == Screen.Home && to != null) },
-            modifier = Modifier.fillMaxSize().background(HabitaTheme.colors.background),
-        ) { current ->
-            when (current) {
-                null -> LoginScreen(app.core)
-                Screen.Home -> HabitaScreen {
-                    HomeScreen(
-                        userName = app.core.config.userName,
-                        hour = clock.first,
-                        dateLabel = clock.second,
-                        darkTheme = darkTheme,
-                        accent = accent,
-                        mascot = mascot,
-                        gym = gymToday,
-                        expense = expenseToday,
-                        routine = routineToday,
-                        food = foodToday,
-                        update = update,
-                        onInstallUpdate = { app.updates?.install() },
-                        onDarkTheme = settings::setDarkTheme,
-                        onAccent = settings::setAccent,
-                        onMascot = settings::setMascot,
-                        onStartWorkout = { workoutId ->
-                            app.gym.requestOpen(workoutId)
-                            screen = Screen.Gym
-                        },
-                        onOpenGym = { screen = Screen.Gym },
-                        onOpenRoutine = { screen = Screen.Routine },
-                        onOpenFood = { screen = Screen.Food },
-                        onFoodRefill = {
-                            app.food.requestOpen(refill = true)
-                            screen = Screen.Food
-                        },
-                        onRoutineDone = { taskId -> scope.launch { app.routine.markDone(taskId) } },
-                        onOpenExpense = { screen = Screen.Expense },
-                        onAddExpense = {
-                            app.expense.requestAdd()
-                            screen = Screen.Expense
-                        },
-                    )
+        // Every screen's Pip checks this, so the one switch shows or hides Pip everywhere.
+        CompositionLocalProvider(LocalMascot provides mascot) {
+            // Home is the root: opening a feature slides forward, leaving it slides back.
+            // The two screens fade through each other, so the theme's background sits behind them;
+            // otherwise the window's white shows through and dark mode flashes on every switch.
+            ScreenTransition(
+                target = if (loggedOut) null else screen,
+                isForward = { from, to -> from == null || (from == Screen.Home && to != null) },
+                modifier = Modifier.fillMaxSize().background(HabitaTheme.colors.background),
+            ) { current ->
+                when (current) {
+                    null -> LoginScreen(app.core)
+                    Screen.Home -> HabitaScreen {
+                        HomeScreen(
+                            userName = app.core.config.userName,
+                            hour = clock.first,
+                            dateLabel = clock.second,
+                            darkTheme = darkTheme,
+                            accent = accent,
+                            mascot = mascot,
+                            gym = gymToday,
+                            expense = expenseToday,
+                            routine = routineToday,
+                            food = foodToday,
+                            update = update,
+                            onInstallUpdate = { app.updates?.install() },
+                            onDarkTheme = settings::setDarkTheme,
+                            onAccent = settings::setAccent,
+                            onMascot = settings::setMascot,
+                            onStartWorkout = { workoutId ->
+                                app.gym.requestOpen(workoutId)
+                                screen = Screen.Gym
+                            },
+                            onOpenGym = { screen = Screen.Gym },
+                            onOpenRoutine = { screen = Screen.Routine },
+                            onOpenFood = { screen = Screen.Food },
+                            onFoodRefill = {
+                                app.food.requestOpen(refill = true)
+                                screen = Screen.Food
+                            },
+                            onRoutineDone = { taskId -> scope.launch { app.routine.markDone(taskId) } },
+                            onOpenExpense = { screen = Screen.Expense },
+                            onAddExpense = {
+                                app.expense.requestAdd()
+                                screen = Screen.Expense
+                            },
+                        )
+                    }
+                    Screen.Gym -> GymScreen(app.gym, onExit = { screen = Screen.Home })
+                    Screen.Expense -> ExpenseScreen(app.expense, onExit = { screen = Screen.Home })
+                    Screen.Routine -> RoutineScreen(app.routine, onExit = { screen = Screen.Home })
+                    Screen.Food -> FoodScreen(app.food, onExit = { screen = Screen.Home })
                 }
-                Screen.Gym -> GymScreen(app.gym, onExit = { screen = Screen.Home })
-                Screen.Expense -> ExpenseScreen(app.expense, onExit = { screen = Screen.Home })
-                Screen.Routine -> RoutineScreen(app.routine, onExit = { screen = Screen.Home })
-                Screen.Food -> FoodScreen(app.food, onExit = { screen = Screen.Home })
             }
         }
     }

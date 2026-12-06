@@ -32,7 +32,7 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
 
     val accent: StateFlow<Accent> = watchPreference(ACCENT, scope) { Accent.fromId(it) }
 
-    /** Whether Pip, the buddy on home, is shown. Off until turned on. */
+    /** Whether Pip, the mascot, shows around the app. Off until turned on. */
     val mascot: StateFlow<Boolean> = watchPreference(MASCOT, scope) { it == "true" }
 
     fun saveToken(token: String) {
