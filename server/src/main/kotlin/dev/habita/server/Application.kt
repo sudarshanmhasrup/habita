@@ -13,6 +13,11 @@ import dev.habita.server.auth.passwordFingerprint
 import dev.habita.server.data.Store
 import dev.habita.server.data.loadProgram
 import dev.habita.server.data.openDatabase
+import dev.habita.server.push.FirebaseSender
+import dev.habita.server.push.Push
+import dev.habita.server.push.pushRoutes
+import dev.habita.server.updates.Platform
+import dev.habita.app.shared.api.PushMessage
 import dev.habita.server.routes.exportRoutes
 import dev.habita.server.routes.gymRoutes
 import dev.habita.server.routes.syncRoutes
@@ -46,6 +51,8 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -124,6 +131,13 @@ fun Application.module(config: ServerConfig, clock: () -> Long = System::current
         timeoutMillis = 30.seconds.inWholeMilliseconds
         maxFrameSize = 1024
     }
+    // Push needs the Firebase key file on the server; without it, phones register but nothing is sent.
+    val push = Push(
+        database,
+        File(config.firebaseKeyPath).takeIf { it.isFile }?.let { FirebaseSender(it, clock) },
+        clock,
+    )
+    environment.log.info(if (push.enabled) "Push notifications are on" else "Push notifications are off: no Firebase key")
     val releaseBeacon = ReleaseBeacon()
     val releases = platformReleases(File(config.releasesPath), releaseBeacon::published)
     install(Authentication) {
@@ -155,9 +169,14 @@ fun Application.module(config: ServerConfig, clock: () -> Long = System::current
             syncRoutes(sync, clock, releaseBeacon.stamp) { tokenHash -> checkSession(store, tokenHash, fingerprint, clock()) }
             exportRoutes(store, records, clock)
             releaseRoutes(releases)
+            pushRoutes(push)
         }
         authenticate(PUBLISH_AUTH) {
-            publishRoutes(releases, clock)
+            publishRoutes(releases, clock) { platform, release ->
+                if (platform == Platform.ANDROID) {
+                    launch(Dispatchers.IO) { push.sendToAll(PushMessage("Habita update ready", "Version ${release.versionName} is ready to install.")) }
+                }
+            }
         }
     }
 }

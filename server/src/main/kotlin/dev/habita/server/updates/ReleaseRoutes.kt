@@ -1,5 +1,6 @@
 package dev.habita.server.updates
 
+import dev.habita.app.shared.api.AppRelease
 import io.ktor.http.ContentDisposition
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -39,7 +40,11 @@ fun Route.releaseRoutes(releases: Map<Platform, Releases>) {
  * Where CI publishes a new build: the file as the body, its version in headers. Needs the publish
  * token, not a login.
  */
-fun Route.publishRoutes(releases: Map<Platform, Releases>, clock: () -> Long) {
+fun Route.publishRoutes(
+    releases: Map<Platform, Releases>,
+    clock: () -> Long,
+    onRelease: (Platform, AppRelease) -> Unit = { _, _ -> },
+) {
     post("/app/{platform}/releases") {
         val target = call.releasesFor(releases) ?: return@post call.respond(HttpStatusCode.NotFound)
         val versionCode = call.request.headers["X-Version-Code"]?.toIntOrNull()?.takeIf { it > 0 }
@@ -50,6 +55,7 @@ fun Route.publishRoutes(releases: Map<Platform, Releases>, clock: () -> Long) {
         val release = withContext(Dispatchers.IO) {
             runCatching { call.receiveStream().use { target.publish(it, versionCode, versionName, clock()) } }
         }.getOrElse { throw BadRequestException(it.message ?: "Couldn't publish") }
+        onRelease(target.platform, release)
         call.respond(HttpStatusCode.Created, release)
     }
 }
