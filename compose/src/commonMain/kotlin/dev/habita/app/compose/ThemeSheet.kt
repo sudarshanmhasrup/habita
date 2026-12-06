@@ -50,16 +50,19 @@ import dev.habita.app.core.ui.PrimaryButton
 import dev.habita.app.core.ui.Scrim
 
 /**
- * The theme: light or dark, and an accent colour or a whole style. Each tap applies at once, so
- * the screen behind shows the result; the choice is saved and synced to every device.
+ * The theme: light or dark, an accent colour or a whole style, and Pip the mascot on or off. Each
+ * tap applies at once, so the screen behind shows the result; the choice is saved and synced to
+ * every device.
  */
 @Composable
 internal fun BoxScope.ThemeSheet(
     visible: Boolean,
     darkTheme: Boolean,
     accent: Accent,
+    mascot: Boolean,
     onDarkTheme: (Boolean) -> Unit,
     onAccent: (Accent) -> Unit,
+    onMascot: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = HabitaTheme.colors
@@ -92,6 +95,15 @@ internal fun BoxScope.ThemeSheet(
             HText("A whole look, page colour included.", type.caption, color = colors.muted)
             Gap(Space.item)
             SwatchRows(Accent.entries.filter { it.isStyle }, perRow = 5, accent, darkTheme, onAccent)
+            Gap(Space.card)
+            Overline("Mascot")
+            Gap(2.dp)
+            HText("Pip, a little buddy on home who talks about your day.", type.caption, color = colors.muted)
+            Gap(Space.inside)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.inside)) {
+                Chip("Off", selected = !mascot, onClick = { onMascot(false) }, modifier = Modifier.weight(1f))
+                Chip("On", selected = mascot, onClick = { onMascot(true) }, modifier = Modifier.weight(1f))
+            }
             Gap(Space.section)
             PrimaryButton("Done", onClose, Modifier.fillMaxWidth())
         }

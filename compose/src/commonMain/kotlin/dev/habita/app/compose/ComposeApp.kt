@@ -38,6 +38,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     val token by settings.token.collectAsStateWithLifecycle()
     val darkTheme by settings.darkTheme.collectAsStateWithLifecycle()
     val accent by settings.accent.collectAsStateWithLifecycle()
+    val mascot by settings.mascot.collectAsStateWithLifecycle()
     val update by (app.updates?.state ?: noUpdates).collectAsStateWithLifecycle()
     val gymToday by app.gym.today.collectAsStateWithLifecycle(null)
     val expenseToday by app.expense.today.collectAsStateWithLifecycle(null)
@@ -87,6 +88,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
                         dateLabel = clock.second,
                         darkTheme = darkTheme,
                         accent = accent,
+                        mascot = mascot,
                         gym = gymToday,
                         expense = expenseToday,
                         routine = routineToday,
@@ -95,6 +97,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
                         onInstallUpdate = { app.updates?.install() },
                         onDarkTheme = settings::setDarkTheme,
                         onAccent = settings::setAccent,
+                        onMascot = settings::setMascot,
                         onStartWorkout = { workoutId ->
                             app.gym.requestOpen(workoutId)
                             screen = Screen.Gym

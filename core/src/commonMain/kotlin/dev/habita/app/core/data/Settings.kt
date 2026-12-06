@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
 
 /**
- * The login token and where syncing got to, which stay on this device, and the theme, which is
- * a synced preference and follows the user to every device. All are read once at startup, so
- * the first screen is already the right one.
+ * The login token and where syncing got to, which stay on this device, and the theme and the
+ * mascot, which are synced preferences and follow the user to every device. All are read once at
+ * startup, so the first screen is already the right one.
  */
 class Settings(private val database: CoreDatabase, scope: CoroutineScope) : SyncCheckpoint {
     private val queries = database.settingQueries
@@ -32,6 +32,9 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
 
     val accent: StateFlow<Accent> = watchPreference(ACCENT, scope) { Accent.fromId(it) }
 
+    /** Whether Pip, the buddy on home, is shown. Off until turned on. */
+    val mascot: StateFlow<Boolean> = watchPreference(MASCOT, scope) { it == "true" }
+
     fun saveToken(token: String) {
         queries.save(TOKEN, token)
     }
@@ -43,6 +46,8 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
     fun setDarkTheme(dark: Boolean) = savePreference(DARK_THEME, dark.toString())
 
     fun setAccent(accent: Accent) = savePreference(ACCENT, accent.id)
+
+    fun setMascot(shown: Boolean) = savePreference(MASCOT, shown.toString())
 
     private fun savePreference(key: String, value: String) {
         preferences.save(key, value, nowMillis(), 1)
@@ -91,6 +96,7 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
         const val TOKEN = "token"
         const val DARK_THEME = "dark_theme"
         const val ACCENT = "accent"
+        const val MASCOT = "mascot"
         const val SYNC_CURSOR = "sync_cursor"
         const val SYNC_SERVER = "sync_server_id"
         const val SYNC_PENDING = "sync_pending"
