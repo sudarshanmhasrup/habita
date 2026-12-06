@@ -42,6 +42,7 @@ class HabitaApplication : Application(), ExpenseHost, GymHost, FoodHost {
         RefillReminder.schedule(this)
         UpdateNotifier.schedule(this)
         announceUpdatesInBackground()
+        PushRegistration.start(app.core)
     }
 
     /**

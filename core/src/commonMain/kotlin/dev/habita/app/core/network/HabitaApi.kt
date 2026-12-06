@@ -1,6 +1,7 @@
 package dev.habita.app.core.network
 
 import dev.habita.app.core.data.Settings
+import dev.habita.app.shared.api.PushDevice
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
@@ -141,6 +142,15 @@ class HabitaApi(serverUrl: String, private val settings: Settings) {
             contentType(ContentType.Application.Json)
             setBody(body)
         }.body()
+
+    /** Tells the server where to send push notifications for this phone. */
+    suspend fun registerPushDevice(firebaseToken: String) {
+        request("push/devices") {
+            method = HttpMethod.Post
+            contentType(ContentType.Application.Json)
+            setBody(PushDevice(firebaseToken))
+        }
+    }
 
     @PublishedApi
     internal suspend fun request(path: String, configure: HttpRequestBuilder.() -> Unit): HttpResponse {

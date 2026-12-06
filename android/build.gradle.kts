@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.services)
 }
 
 // App settings come from local.properties, a Gradle property or an environment variable, in that
@@ -78,4 +79,6 @@ dependencies {
     implementation(libs.splash.screen)
     implementation(libs.activity)
     implementation(projects.compose)
+    implementation(project.dependencies.platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }

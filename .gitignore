@@ -30,3 +30,6 @@ xcuserdata
 *.iml
 captures/
 .cxx/
+
+# Firebase config for the Android app; CI writes it from the HABITA_GOOGLE_SERVICES_BASE64 secret
+android/google-services.json
