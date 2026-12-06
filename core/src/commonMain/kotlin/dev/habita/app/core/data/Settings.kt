@@ -9,6 +9,7 @@ import dev.habita.app.core.sync.SyncCheckpoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -32,6 +33,14 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
 
     val accent: StateFlow<Accent> = watchPreference(ACCENT, scope) { Accent.fromId(it) }
 
+    /**
+     * Which of the style's colours is chosen: its place in [Accent.colourNames], 0 being the original.
+     * It is saved with the style it belongs to, so a different style starts on its own original.
+     */
+    val styleColour: StateFlow<Int> = combine(accent, watchPreference(STYLE_COLOUR, scope) { it }) { chosen, saved ->
+        styleColourOf(chosen, saved)
+    }.stateIn(scope, SharingStarted.Eagerly, styleColourOf(accent.value, preferences.select(STYLE_COLOUR).executeAsOneOrNull()))
+
     /** Whether Pip, the mascot, shows around the app. Off until turned on. */
     val mascot: StateFlow<Boolean> = watchPreference(MASCOT, scope) { it == "true" }
 
@@ -46,6 +55,11 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
     fun setDarkTheme(dark: Boolean) = savePreference(DARK_THEME, dark.toString())
 
     fun setAccent(accent: Accent) = savePreference(ACCENT, accent.id)
+
+    fun setStyleColour(accent: Accent, choice: Int) = savePreference(STYLE_COLOUR, "${accent.id}:$choice")
+
+    private fun styleColourOf(accent: Accent, saved: String?): Int =
+        saved?.substringAfter("${accent.id}:", "")?.toIntOrNull() ?: 0
 
     fun setMascot(shown: Boolean) = savePreference(MASCOT, shown.toString())
 
@@ -96,6 +110,7 @@ class Settings(private val database: CoreDatabase, scope: CoroutineScope) : Sync
         const val TOKEN = "token"
         const val DARK_THEME = "dark_theme"
         const val ACCENT = "accent"
+        const val STYLE_COLOUR = "style_colour"
         const val MASCOT = "mascot"
         const val SYNC_CURSOR = "sync_cursor"
         const val SYNC_SERVER = "sync_server_id"

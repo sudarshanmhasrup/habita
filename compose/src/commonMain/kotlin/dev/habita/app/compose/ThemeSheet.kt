@@ -59,9 +59,11 @@ internal fun BoxScope.ThemeSheet(
     visible: Boolean,
     darkTheme: Boolean,
     accent: Accent,
+    styleColour: Int,
     mascot: Boolean,
     onDarkTheme: (Boolean) -> Unit,
     onAccent: (Accent) -> Unit,
+    onStyleColour: (Int) -> Unit,
     onMascot: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -95,6 +97,12 @@ internal fun BoxScope.ThemeSheet(
             HText("A whole look, page colour included.", type.caption, color = colors.muted)
             Gap(Space.item)
             SwatchRows(Accent.entries.filter { it.isStyle }, perRow = 5, accent, darkTheme, onAccent)
+            if (accent.isStyle) {
+                Gap(Space.card)
+                Overline("Style colour")
+                Gap(Space.item)
+                StyleColours(accent, styleColour, darkTheme, onStyleColour)
+            }
             Gap(Space.card)
             Overline("Mascot")
             Gap(2.dp)
@@ -106,6 +114,43 @@ internal fun BoxScope.ThemeSheet(
             }
             Gap(Space.section)
             PrimaryButton("Done", onClose, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The colours the chosen style comes in, the original first. */
+@Composable
+private fun StyleColours(accent: Accent, chosen: Int, darkTheme: Boolean, onChoose: (Int) -> Unit) {
+    val colors = HabitaTheme.colors
+    val type = HabitaTheme.typography
+    Row(Modifier.fillMaxWidth()) {
+        accent.colourNames.forEachIndexed { index, name ->
+            val selected = index == chosen
+            val dot = accent.colourSwatch(darkTheme, index)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.RadioButton) { onChoose(index) }
+                    .semantics {
+                        contentDescription = name
+                        this.selected = selected
+                    }
+                    .padding(vertical = Space.tiny),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .border(2.dp, if (selected) colors.text else Color.Transparent, CircleShape)
+                        .padding(5.dp)
+                        .background(dot, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) HIcon(HabitaIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp), tint = accent.palette(darkTheme, index).let { if (dot == it.highlight && accent.colourSwatch(darkTheme, index) == it.highlight) it.onHighlight else it.onAccent })
+                }
+                Gap(6.dp)
+                HText(name, type.caption, color = if (selected) colors.text else colors.muted, textAlign = TextAlign.Center)
+            }
         }
     }
 }
