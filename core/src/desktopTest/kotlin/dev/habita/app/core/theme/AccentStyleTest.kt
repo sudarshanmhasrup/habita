@@ -37,6 +37,34 @@ class AccentStyleTest {
         }
     }
 
+    @Test
+    fun everyStyleComesInSeveralReadableColours() {
+        Accent.entries.filter { it.isStyle }.forEach { accent ->
+            assertTrue(accent.colourNames.size in 4..5, "${accent.id} has ${accent.colourNames.size} colours")
+            accent.colourNames.indices.forEach { choice ->
+                listOf(false, true).forEach { dark ->
+                    val c = accent.palette(dark, choice)
+                    val where = "${accent.id}, colour $choice, dark=$dark"
+                    assertReadable(c.onAccent, c.accent, "text on accent, $where")
+                    assertReadable(c.onHighlight, c.highlight, "button text, $where")
+                    assertReadable(c.text, c.card, "text on card, $where")
+                    assertTrue(contrast(c.accent, c.background) >= 3.0, "accent on page, $where")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theOriginalColourAndUnknownChoicesChangeNothing() {
+        Accent.entries.forEach { accent ->
+            listOf(false, true).forEach { dark ->
+                assertEquals(accent.palette(dark), accent.palette(dark, 0))
+                assertEquals(accent.palette(dark), accent.palette(dark, 99))
+                assertEquals(accent.palette(dark), accent.palette(dark, -1))
+            }
+        }
+    }
+
     private fun assertReadable(fg: Color, bg: Color, what: String) {
         val ratio = contrast(fg, bg)
         assertTrue(ratio >= 4.5, "$what is $ratio:1, needs 4.5:1")

@@ -22,8 +22,8 @@ private val LocalAccent = staticCompositionLocalOf { Accent.Default }
  * jumping.
  */
 @Composable
-fun HabitaTheme(darkTheme: Boolean, accent: Accent = Accent.Default, content: @Composable () -> Unit) {
-    val colors = animated(accent.palette(darkTheme))
+fun HabitaTheme(darkTheme: Boolean, accent: Accent = Accent.Default, colour: Int = 0, content: @Composable () -> Unit) {
+    val colors = animated(accent.palette(darkTheme, colour))
     CompositionLocalProvider(
         LocalColors provides colors,
         LocalTypography provides habitaTypography(accent.fonts),

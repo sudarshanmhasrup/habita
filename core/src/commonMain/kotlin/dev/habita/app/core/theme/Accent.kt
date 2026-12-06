@@ -2,6 +2,7 @@ package dev.habita.app.core.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
@@ -42,6 +43,8 @@ enum class Accent(
                 text = 0xFF1C1C1A, muted = 0xFF55544F, accent = 0xFF1C1C1A, onAccent = 0xFFFFFFFF,
                 highlight = 0xFFF2B705, onHighlight = 0xFF1C1C1A,
             ),
+            key = Key.HIGHLIGHT, name = "Signal yellow",
+            variants = listOf(v("Orange", 0xFFE8590C, 0xFFFF8A4C), v("Sky", 0xFF2F80ED, 0xFF6FB1FF), v("Mint", 0xFF2FA37A, 0xFF5ED4A8)),
         ),
     ),
 
@@ -54,6 +57,8 @@ enum class Accent(
                 text = 0xFF1F2A5C, muted = 0xFF5C6688, accent = 0xFFC8102E, onAccent = 0xFFFFFFFF,
                 highlight = 0xFF1F2A5C, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.ACCENT, name = "Red pen",
+            variants = listOf(v("Green pen", 0xFF1B7F4B, 0xFF6FD3A0), v("Blue pen", 0xFF1D5FBF, 0xFF8FB8F5), v("Orange pen", 0xFFC2410C, 0xFFF59E6B)),
         ),
     ),
 
@@ -66,6 +71,8 @@ enum class Accent(
                 text = 0xFF141A17, muted = 0xFF55605A, accent = 0xFF2E5E4A, onAccent = 0xFFFFFFFF,
                 highlight = 0xFF141A17, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.ACCENT, name = "Forest",
+            variants = listOf(v("Blue", 0xFF1F5FBF, 0xFF8FB8F5), v("Red", 0xFFB3261E, 0xFFF2958F), v("Violet", 0xFF6B3FA0, 0xFFC9A8F0)),
         ),
     ),
 
@@ -78,6 +85,8 @@ enum class Accent(
                 border = 0xFF4A5154, text = 0xFFEDEBE4, muted = 0xFFA9ADA9, accent = 0xFFD9B44A,
                 onAccent = 0xFF2B3033, highlight = 0xFFEDEBE4, onHighlight = 0xFF2B3033,
             ),
+            key = Key.ACCENT, name = "Plate yellow",
+            variants = listOf(v("Mint", 0xFF7FCFB0, 0xFF7FCFB0), v("Sky", 0xFF8FB8F5, 0xFF8FB8F5), v("Coral", 0xFFF2907A, 0xFFF2907A)),
         ),
     ),
 
@@ -90,6 +99,8 @@ enum class Accent(
                 text = 0xFF2A1A2D, muted = 0xFF65506A, accent = 0xFF5B3960, onAccent = 0xFFFFFFFF,
                 highlight = 0xFF5B3960, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.BOTH, name = "Aubergine",
+            variants = listOf(v("Teal", 0xFF1D5C60, 0xFF80C3C1), v("Rose", 0xFFA3365A, 0xFFF0A0B8), v("Indigo", 0xFF3F4A9E, 0xFFABB3F0)),
         ),
     ),
 
@@ -102,6 +113,8 @@ enum class Accent(
                 text = 0xFF22262A, muted = 0xFF5D656C, accent = 0xFF3E5A6B, onAccent = 0xFFFFFFFF,
                 highlight = 0xFF22262A, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.ACCENT, name = "Slate blue",
+            variants = listOf(v("Green", 0xFF2E6B4A, 0xFF9ACFB0), v("Red", 0xFFA33A3A, 0xFFEBA0A0), v("Ochre", 0xFF8A5A12, 0xFFE0B870)),
         ),
     ),
 
@@ -114,6 +127,8 @@ enum class Accent(
                 text = 0xFF102A2C, muted = 0xFF44605F, accent = 0xFF1D5C60, onAccent = 0xFFFFFFFF,
                 highlight = 0xFF1D5C60, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.BOTH, name = "Deep teal",
+            variants = listOf(v("Forest", 0xFF2E5E4A, 0xFF8CC7A7), v("Navy", 0xFF23466E, 0xFF93B6E2), v("Clay", 0xFF94472F, 0xFFE2A68C)),
         ),
     ),
 
@@ -126,6 +141,8 @@ enum class Accent(
                 border = 0xFF3D6189, text = 0xFFFFFFFF, muted = 0xFFC3D3E8, accent = 0xFFB5C9E4,
                 onAccent = 0xFF132A45, highlight = 0xFFFFFFFF, onHighlight = 0xFF132A45,
             ),
+            key = Key.ACCENT, name = "Sky blue",
+            variants = listOf(v("Mint", 0xFFA9DFC4, 0xFFA9DFC4), v("Sand", 0xFFE8D3A0, 0xFFE8D3A0), v("Rose", 0xFFF0B3C0, 0xFFF0B3C0)),
         ),
     ),
 
@@ -138,6 +155,8 @@ enum class Accent(
                 border = 0xFF2E3966, text = 0xFFE9E6DC, muted = 0xFFA7AECB, accent = 0xFFE6C07B,
                 onAccent = 0xFF151A33, highlight = 0xFFE9E6DC, onHighlight = 0xFF151A33,
             ),
+            key = Key.ACCENT, name = "Moon gold",
+            variants = listOf(v("Silver", 0xFFC9D3F0, 0xFFC9D3F0), v("Rose", 0xFFF0A8B8, 0xFFF0A8B8), v("Mint", 0xFF9FDDC0, 0xFF9FDDC0)),
         ),
     ),
 
@@ -150,6 +169,8 @@ enum class Accent(
                 text = 0xFF1E1C14, muted = 0xFF5A5434, accent = 0xFFB2263A, onAccent = 0xFFFFFFFF,
                 highlight = 0xFFB2263A, onHighlight = 0xFFFFFFFF,
             ),
+            key = Key.BOTH, name = "Stamp red",
+            variants = listOf(v("Navy", 0xFF23466E, 0xFF93B6E2), v("Green", 0xFF1F6B45, 0xFF8CC7A7), v("Violet", 0xFF5B2F8F, 0xFFCBA7D3)),
         ),
     ),
     ;
@@ -192,8 +213,35 @@ enum class Accent(
     /** The swatch shown in the picker. */
     fun swatch(dark: Boolean): Color = if (dark) this.dark else light
 
-    /** The whole palette for a light or dark page: a style's own, else built from this colour's hue. */
-    fun palette(dark: Boolean): HabitaColors {
+    /**
+     * The names of the colours a style comes in, the original first. Empty for a plain colour. A
+     * colour is saved as its place in this list, so new ones go on the end and none move.
+     */
+    val colourNames: List<String>
+        get() = style?.let { listOf(it.name) + it.variants.map { variant -> variant.label } }.orEmpty()
+
+    /** The dot shown for colour [choice] of a style: the colour it puts on buttons and marks. */
+    fun colourSwatch(dark: Boolean, choice: Int): Color {
+        val palette = palette(dark, choice)
+        val handMade = (if (dark) style?.dark else style?.light) != null
+        return if (handMade && style?.key == Key.HIGHLIGHT) palette.highlight else palette.accent
+    }
+
+    /**
+     * The whole palette for a light or dark page: a style's own, else built from this colour's hue.
+     * [choice] is which of the style's [colourNames] to use; 0, or one that doesn't exist, is the
+     * original.
+     */
+    fun palette(dark: Boolean, choice: Int = 0): HabitaColors {
+        val base = basePalette(dark)
+        val own = style ?: return base
+        val variant = own.variants.getOrNull(choice - 1) ?: return base
+        val handMade = (if (dark) own.dark else own.light) != null
+        val colour = if (base.isDark) variant.dark else variant.light
+        return base.recoloured(colour, if (handMade) own.key else Key.BOTH)
+    }
+
+    private fun basePalette(dark: Boolean): HabitaColors {
         (if (dark) style?.dark else style?.light)?.let { return it }
         val (hue, saturation) = hueAndSaturation(light)
         // How much of the hue goes into the neutrals: enough to feel tinted, never coloured.
@@ -271,12 +319,53 @@ private val FocusShapes = HabitaShapes(cardRadius = 30.dp, edge = CardEdge.FLAT)
 private val NightShapes = HabitaShapes(cardRadius = 24.dp, edge = CardEdge.LINE, page = PageDecor.GLOW)
 private val StampShapes = HabitaShapes(cardRadius = 22.dp, edge = CardEdge.INK)
 
-/** A style's own palettes; a missing one is built from the style's colour. */
-private class Style(val light: HabitaColors? = null, val dark: HabitaColors? = null) {
+/** What a style's colour changes: the main action colour, the highlight, or both. */
+private enum class Key { ACCENT, HIGHLIGHT, BOTH }
+
+/** Another colour for a style, for a light page and for a dark one. */
+private class Variant(val label: String, val light: Color, val dark: Color)
+
+private fun v(label: String, light: Long, dark: Long) = Variant(label, Color(light), Color(dark))
+
+/**
+ * A style's own palettes; a missing one is built from the style's colour. [name] is the original
+ * colour, and [variants] are the others a style offers, which recolour [key] and nothing else.
+ */
+private class Style(
+    val light: HabitaColors? = null,
+    val dark: HabitaColors? = null,
+    val key: Key = Key.BOTH,
+    val name: String = "",
+    val variants: List<Variant> = emptyList(),
+) {
     companion object {
         /** The same palette in light and dark mode, for a style that is dark by nature. */
-        fun both(palette: HabitaColors) = Style(palette, palette)
+        fun both(palette: HabitaColors, key: Key = Key.BOTH, name: String = "", variants: List<Variant> = emptyList()) =
+            Style(palette, palette, key, name, variants)
     }
+}
+
+/** This palette with [colour] as its main colour; the page, text and cards stay as they are. */
+private fun HabitaColors.recoloured(colour: Color, key: Key): HabitaColors {
+    val on = if (contrast(Color.White, colour) >= contrast(Color(0xFF141414), colour)) Color.White else Color(0xFF141414)
+    val tint = lerp(card, colour, 0.18f)
+    val action = key != Key.HIGHLIGHT
+    return copy(
+        accent = if (action) colour else accent,
+        onAccent = if (action) on else onAccent,
+        accentTint = if (action) tint else accentTint,
+        highlight = if (key != Key.ACCENT) colour else highlight,
+        onHighlight = if (key != Key.ACCENT) on else onHighlight,
+        effortEasy = if (action) lerp(tint, colour, 0.3f) else effortEasy,
+        effortMedium = if (action) lerp(tint, colour, 0.65f) else effortMedium,
+        effortHard = if (action) colour else effortHard,
+    )
+}
+
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return max(la, lb) / min(la, lb)
 }
 
 /** A hand-made palette. The tint and effort ramp come from [card] and [accent]. */

@@ -40,6 +40,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     val token by settings.token.collectAsStateWithLifecycle()
     val darkTheme by settings.darkTheme.collectAsStateWithLifecycle()
     val accent by settings.accent.collectAsStateWithLifecycle()
+    val styleColour by settings.styleColour.collectAsStateWithLifecycle()
     val mascot by settings.mascot.collectAsStateWithLifecycle()
     val update by (app.updates?.state ?: noUpdates).collectAsStateWithLifecycle()
     val gymToday by app.gym.today.collectAsStateWithLifecycle(null)
@@ -72,7 +73,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     // The refill notification was tapped: food takes the request from here.
     LaunchedEffect(foodRequest) { if (foodRequest != null) screen = Screen.Food }
 
-    HabitaTheme(darkTheme, accent) {
+    HabitaTheme(darkTheme, accent, styleColour) {
         // Every screen's Pip checks this, so the one switch shows or hides Pip everywhere.
         CompositionLocalProvider(LocalMascot provides mascot) {
             // Home is the root: opening a feature slides forward, leaving it slides back.
@@ -92,6 +93,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
                             dateLabel = clock.second,
                             darkTheme = darkTheme,
                             accent = accent,
+                            styleColour = styleColour,
                             mascot = mascot,
                             gym = gymToday,
                             expense = expenseToday,
@@ -101,6 +103,7 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
                             onInstallUpdate = { app.updates?.install() },
                             onDarkTheme = settings::setDarkTheme,
                             onAccent = settings::setAccent,
+                            onStyleColour = { settings.setStyleColour(accent, it) },
                             onMascot = settings::setMascot,
                             onStartWorkout = { workoutId ->
                                 app.gym.requestOpen(workoutId)
