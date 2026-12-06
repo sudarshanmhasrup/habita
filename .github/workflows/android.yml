@@ -48,6 +48,11 @@ jobs:
             -   name: "Pick the build number"
                 run: echo "HABITA_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
 
+            -   name: "Write the Firebase config"
+                env:
+                    HABITA_GOOGLE_SERVICES_BASE64: ${{ secrets.HABITA_GOOGLE_SERVICES_BASE64 }}
+                run: echo "$HABITA_GOOGLE_SERVICES_BASE64" | base64 --decode > android/google-services.json
+
             -   name: "Build the release APK"
                 run: ./gradlew :android:assembleRelease
 
