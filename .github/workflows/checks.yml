@@ -31,6 +31,11 @@ jobs:
 
             -   uses: gradle/actions/setup-gradle@v6
 
+            -   name: "Write the Firebase config"
+                env:
+                    HABITA_GOOGLE_SERVICES_BASE64: ${{ secrets.HABITA_GOOGLE_SERVICES_BASE64 }}
+                run: echo "$HABITA_GOOGLE_SERVICES_BASE64" | base64 --decode > android/google-services.json
+
             -   name: "Test, verify migrations and build the app"
                 run: >-
                     ./gradlew

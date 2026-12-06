@@ -131,6 +131,30 @@ doesn't answer. Nothing deploys until you set it up:
 A failed deploy fails the workflow run, so you get GitHub's email. Roll back by hand as described
 above, or by running `./deploy.sh <older-sha>` on the server.
 
+## Push notifications (optional)
+
+The server sends push notifications to Android through Firebase Cloud Messaging, for example when
+a new build is published. It needs a Firebase service account key; without one, push is off.
+
+1. In the Firebase console, open Project settings, Service accounts, and choose "Generate new
+   private key". Keep the file out of the repository.
+2. Copy it to the server and hand it to the container's user:
+
+   ```sh
+   scp habita-*-firebase-adminsdk-*.json habita@<server-ip>:/tmp/firebase-service-account.json
+   ssh habita@<server-ip>
+   cd /opt/habita
+   sudo mv /tmp/firebase-service-account.json data/
+   sudo chown --reference=data data/firebase-service-account.json
+   sudo chmod 600 data/firebase-service-account.json
+   docker compose restart server
+   ```
+
+3. `docker compose logs server | grep Push` should say "Push notifications are on".
+4. Delete the key file from your machine.
+
+The backups copy only the database, so the key never ends up in them.
+
 ## Backups
 
 Every night at 03:30 the server copies the database to `/opt/habita/backups`, checks the copy and
