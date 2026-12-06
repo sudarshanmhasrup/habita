@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -66,9 +67,15 @@ import dev.habita.app.feature.expense.data.startOfDay
 import dev.habita.app.feature.expense.data.timeLabel
 import kotlinx.coroutines.delay
 
-/** One month: what's left, payments to sort, each category against its limit, every payment. */
+/**
+ * One month: what's left, payments to sort, each category against its limit, every payment.
+ * [firstScroll] and [secondScroll] come from outside, so the page is still where it was left after
+ * a payment is opened and closed.
+ */
 @Composable
 internal fun MonthScreen(
+    firstScroll: ScrollState,
+    secondScroll: ScrollState,
     month: YearMonth,
     thisMonth: YearMonth,
     summary: MonthSummary?,
@@ -95,6 +102,8 @@ internal fun MonthScreen(
     Column(Modifier.fillMaxSize()) {
         TwoPane(
             Modifier.weight(1f),
+            firstScroll = firstScroll,
+            secondScroll = secondScroll,
             first = {
                 TopBar("Home", onBack)
                 Gap(Space.inside)

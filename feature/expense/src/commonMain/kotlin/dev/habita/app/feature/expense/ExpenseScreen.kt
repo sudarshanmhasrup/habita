@@ -1,5 +1,6 @@
 package dev.habita.app.feature.expense
 
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +42,10 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
     val openRequest by feature.openRequest.collectAsStateWithLifecycle()
     val sms = rememberSmsAccess()
     val scope = rememberCoroutineScope()
+    // Remembered here, outside the screen switch, so the month stays scrolled where it was after a
+    // payment or the budget is opened and closed.
+    val monthScroll = rememberScrollState()
+    val monthSecondScroll = rememberScrollState()
     val saveFile = rememberFileSaver { saved ->
         viewModel.showMessage(
             when (saved) {
@@ -71,6 +76,8 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
         ScreenTransition(route, isForward = { from, to -> from == ExpenseRoute.Month && to != ExpenseRoute.Month }) { screen ->
             when (screen) {
                 ExpenseRoute.Month -> MonthScreen(
+                    firstScroll = monthScroll,
+                    secondScroll = monthSecondScroll,
                     month = month,
                     thisMonth = thisMonth,
                     summary = summary,

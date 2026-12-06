@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -202,21 +203,25 @@ val LocalWideLayout = staticCompositionLocalOf { false }
 /**
  * Two blocks of a screen: side by side, each scrolling on its own, on wide screens; one after the
  * other in a single scroll on phones. [header] sits above both and scrolls with the first pane.
+ * On phones the single scroll is [firstScroll]. A screen that should come back where it was left,
+ * after opening something from it, passes in scroll states remembered outside its screen switch.
  */
 @Composable
 fun TwoPane(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = Space.screen, vertical = Space.inside),
+    firstScroll: ScrollState = rememberScrollState(),
+    secondScroll: ScrollState = rememberScrollState(),
     first: @Composable ColumnScope.() -> Unit,
     second: @Composable ColumnScope.() -> Unit,
 ) {
     if (LocalWideLayout.current) {
         Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
-            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(contentPadding), content = first)
-            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(contentPadding), content = second)
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(firstScroll).padding(contentPadding), content = first)
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(secondScroll).padding(contentPadding), content = second)
         }
     } else {
-        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+        Column(modifier.fillMaxSize().verticalScroll(firstScroll).padding(contentPadding)) {
             first()
             Spacer(Modifier.height(Space.section))
             second()

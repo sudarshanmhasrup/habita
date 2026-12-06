@@ -1,5 +1,7 @@
 package dev.habita.app.compose
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.habita.app.core.theme.HabitaTheme
@@ -68,9 +71,12 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
 
     HabitaTheme(darkTheme, accent) {
         // Home is the root: opening a feature slides forward, leaving it slides back.
+        // The two screens fade through each other, so the theme's background sits behind them;
+        // otherwise the window's white shows through and dark mode flashes on every switch.
         ScreenTransition(
             target = if (loggedOut) null else screen,
             isForward = { from, to -> from == null || (from == Screen.Home && to != null) },
+            modifier = Modifier.fillMaxSize().background(HabitaTheme.colors.background),
         ) { current ->
             when (current) {
                 null -> LoginScreen(app.core)
