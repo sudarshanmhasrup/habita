@@ -168,7 +168,7 @@ private fun ColumnScope.DialHero(today: HomeToday, actions: HomeActions) {
 private fun Key(label: String, value: String, unit: String, onClick: () -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
-    HabitaCard(modifier, onClick = onClick, contentPadding = PaddingValues(14.dp)) {
+    HabitaCard(modifier, onClick = onClick, contentPadding = PaddingValues(16.dp)) {
         Overline(label, color = colors.muted)
         Gap(Space.tiny)
         HText(value, type.stat, maxLines = 1)
@@ -243,7 +243,7 @@ private fun PlannerLine(checked: Boolean, text: String, note: String, onCheck: (
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -312,7 +312,7 @@ private fun ColumnScope.PlatesHero(gym: GymToday, actions: HomeActions) {
         Overline(if (gym.inProgress) "In progress" else "Today's lift", color = colors.accent)
         Gap(Space.tiny)
         HText(gym.name, type.display, maxLines = 2)
-        Gap(2.dp)
+        Gap(Space.tiny)
         HText(gym.detail, type.body, color = colors.muted)
         Gap(Space.card)
         Plates(gym.trainedDays, gym.todayIndex)
@@ -488,7 +488,7 @@ private fun RiverStop(stop: Stop, first: Boolean, last: Boolean) {
         Gap(Space.item)
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = stop.onOpen).padding(top = 12.dp, bottom = Space.card)) {
             Overline(stop.time, color = colors.accent)
-            Gap(2.dp)
+            Gap(Space.tiny)
             HText(stop.title, type.title)
             if (stop.detail.isNotEmpty()) HText(stop.detail, type.body, color = colors.muted)
             stop.action?.let { (label, onClick) ->
@@ -565,7 +565,7 @@ private fun LaterRow(title: String, value: String, onClick: () -> Unit) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HText(title, type.bodyStrong, Modifier.weight(1f), maxLines = 1)

@@ -118,7 +118,7 @@ internal fun HomeScreen(
                 Column(Modifier.appear(0)) {
                     HText(if (userName.isBlank()) partOfDay(hour) else partOfDay(hour) + ",", type.body, color = colors.muted)
                     if (userName.isNotBlank()) {
-                        Gap(2.dp)
+                        Gap(Space.tiny)
                         HText(userName, type.display)
                     }
                 }
@@ -190,7 +190,7 @@ private fun UpdateCard(update: UpdateState, onInstall: () -> Unit, modifier: Mod
         Overline("Update", color = colors.accent)
         Gap(Space.tiny)
         HText("Habita ${release.versionName} is ready", type.title)
-        Gap(2.dp)
+        Gap(Space.tiny)
         HText(
             when (update) {
                 is UpdateState.Downloading -> "Downloading… ${(update.progress * 100).toInt()}%"
@@ -225,7 +225,7 @@ internal fun FoodCard(food: FoodToday, onOpen: () -> Unit, onRefill: () -> Unit,
         }
         Gap(Space.inside)
         HText(if (food.hasPlan) food.nextMeal ?: "Your meals" else "Add your meal plan", type.headline)
-        Gap(2.dp)
+        Gap(Space.tiny)
         HText(
             when {
                 !food.hasPlan -> "Recipes for every meal, a pantry that counts itself, and refills that ask first."
@@ -262,7 +262,7 @@ internal fun RoutineCard(routine: RoutineToday, onOpen: () -> Unit, onDone: (Str
         }
         Gap(Space.inside)
         HText(routine.nextTask ?: "All done for today", type.headline)
-        Gap(2.dp)
+        Gap(Space.tiny)
         HText(if (routine.nextTask != null) "Up next" else "All done. Reset it in the routine to start again.", type.body, color = colors.muted)
         Gap(Space.item)
         ProgressBar(if (routine.total > 0) routine.done.toFloat() / routine.total else 0f, height = 6.dp)
@@ -290,7 +290,7 @@ internal fun GymCard(gym: GymToday, onStart: (String) -> Unit, onOpen: () -> Uni
         }
         Gap(Space.inside)
         HText(gym.name, type.headline)
-        Gap(2.dp)
+        Gap(Space.tiny)
         HText(gym.detail, type.body, color = colors.muted)
         Gap(Space.card)
         WeekDots(gym.trainedDays, gym.todayIndex)
@@ -316,7 +316,7 @@ private fun WeekDots(trained: Set<Int>, today: Int) {
                 modifier = Modifier.semantics(mergeDescendants = true) { if (done) contentDescription = "Worked out" },
             ) {
                 HText(letter, type.caption, color = if (index == today) colors.text else colors.muted)
-                Gap(6.dp)
+                Gap(Space.inside)
                 Box(
                     Modifier
                         .size(28.dp)
@@ -368,7 +368,7 @@ internal fun ExpenseCard(expense: ExpenseToday, onOpen: () -> Unit, onAdd: () ->
         if (expense.recent.isNotEmpty()) {
             Gap(Space.card)
             expense.recent.forEachIndexed { index, payment ->
-                if (index > 0) Divider(Modifier.padding(vertical = 10.dp))
+                if (index > 0) Divider(Modifier.padding(vertical = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         HText(payment.description, type.bodyStrong, maxLines = 1)

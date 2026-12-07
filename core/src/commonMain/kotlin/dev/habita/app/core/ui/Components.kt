@@ -681,12 +681,12 @@ fun Overline(text: String, modifier: Modifier = Modifier, color: Color = HabitaT
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
     val colors = HabitaTheme.colors
-    HabitaCard(modifier, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    HabitaCard(modifier, contentPadding = PaddingValues(16.dp)) {
         HText(value, HabitaTheme.typography.stat, maxLines = 1)
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(Space.tiny))
         HText(label, HabitaTheme.typography.caption, color = colors.muted, maxLines = 1)
         if (detail != null) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Space.tiny))
             HText(detail, HabitaTheme.typography.caption, color = colors.accent, maxLines = 1)
         }
     }
