@@ -276,7 +276,7 @@ private fun ColumnScope.SmsCard(sms: SmsAccess, onImport: () -> Unit) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     if (!sms.granted) {
-        HabitaCard(Modifier.fillMaxWidth().appear(1), contentPadding = PaddingValues(start = Space.card, end = Space.inside, top = 14.dp, bottom = 14.dp)) {
+        HabitaCard(Modifier.fillMaxWidth().appear(1), contentPadding = PaddingValues(start = Space.card, end = Space.inside, top = 16.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     HText("Log payments from bank SMS", type.bodyStrong)
@@ -508,7 +508,7 @@ private fun ColumnScope.WhereItWent(summary: MonthSummary) {
         }
         Gap(Space.item)
         parts.forEach { (name, paise, color) ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = Space.inside), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(color, CircleShape))
                 Gap(Space.inside)
                 HText(name, type.body, modifier = Modifier.weight(1f), maxLines = 1)
@@ -559,7 +559,7 @@ private fun PaymentRow(expense: Expense, categoryName: String?, onOpen: (String)
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { onOpen(expense.id) }
-            .padding(horizontal = Space.card, vertical = 14.dp),
+            .padding(horizontal = Space.card, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
