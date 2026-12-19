@@ -58,7 +58,9 @@ import dev.habita.app.core.ui.ProgressBar
 import dev.habita.app.core.ui.TextAction
 import dev.habita.app.core.ui.TopBar
 import dev.habita.app.core.ui.TwoPane
+import dev.habita.app.feature.expense.data.Bill
 import dev.habita.app.feature.expense.data.Category
+import dev.habita.app.feature.expense.data.Lent
 import dev.habita.app.feature.expense.data.CategorySpend
 import dev.habita.app.feature.expense.data.Expense
 import dev.habita.app.feature.expense.data.ExpenseSource
@@ -94,6 +96,9 @@ internal fun MonthScreen(
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onSort: (expenseId: String, categoryId: String) -> Unit,
+    bills: List<Bill>,
+    lent: List<Lent>,
+    onMoney: () -> Unit,
     onBudget: () -> Unit,
     onImport: () -> Unit,
     onExport: () -> Unit,
@@ -143,6 +148,10 @@ internal fun MonthScreen(
                         mood = if (over) PipMood.WORRIED else PipMood.HAPPY,
                         prop = PipProp.COIN,
                     )
+                }
+                if (month >= thisMonth) {
+                    Gap(Space.item)
+                    ComingUpCard(bills, lent, onMoney, Modifier.appear(1))
                 }
                 if (sms.supported && month == thisMonth) {
                     Gap(Space.item)

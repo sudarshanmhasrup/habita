@@ -3,6 +3,8 @@ package dev.habita.app.feature.expense
 import dev.habita.app.core.Core
 import dev.habita.app.core.data.nowMillis
 import dev.habita.app.feature.expense.data.Category
+import dev.habita.app.feature.expense.data.Day
+import dev.habita.app.feature.expense.data.reminderText
 import dev.habita.app.feature.expense.data.ExpenseRepository
 import dev.habita.app.feature.expense.data.SmsOutcome
 import dev.habita.app.feature.expense.data.formatRupees
@@ -122,6 +124,18 @@ class ExpenseFeature(core: Core) {
         _openRequest.value = OpenRequest(null, nowMillis(), add = true)
     }
 
+    /** Shows bills and lent money next time the expense screen opens, as from a reminder. */
+    fun requestMoney() {
+        _openRequest.value = OpenRequest(null, nowMillis(), money = true)
+    }
+
+    /**
+     * The 9 am reminder for today: bills due today or tomorrow, a bill that just ended, money to
+     * ask back. `null` when there is nothing to say.
+     */
+    suspend fun moneyReminderNow(): String? =
+        reminderText(repository.bills.first(), repository.lent.first(), Day.of(nowMillis()))
+
     internal fun consumeOpenRequest() {
         _openRequest.value = null
     }
@@ -134,10 +148,11 @@ class ExpenseFeature(core: Core) {
 }
 
 /**
- * Open the expense screen: on one payment when [expenseId] is set, or on a new one with [add].
+ * Open the expense screen: on one payment when [expenseId] is set, on a new one with [add], or on
+ * bills and lent money with [money].
  * [at] tells repeats apart.
  */
-data class OpenRequest(val expenseId: String?, val at: Long, val add: Boolean = false)
+data class OpenRequest(val expenseId: String?, val at: Long, val add: Boolean = false, val money: Boolean = false)
 
 /** This month at a glance, for the home screen. Amounts are in paise. */
 data class ExpenseToday(

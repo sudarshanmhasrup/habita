@@ -83,6 +83,9 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver
+            android:name="dev.habita.app.feature.expense.android.MoneyReminderReceiver"
+            android:exported="false" />
+        <receiver
             android:name="dev.habita.app.feature.food.android.RefillReminderReceiver"
             android:exported="false" />
         <receiver
