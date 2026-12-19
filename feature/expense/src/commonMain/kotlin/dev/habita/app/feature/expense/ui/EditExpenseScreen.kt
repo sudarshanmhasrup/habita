@@ -440,7 +440,7 @@ private fun Bin(label: String, onClick: () -> Unit) {
 private fun rupeesText(paise: Long): String = (paise / 100).toString()
 
 /** "1st", "2nd", "5th", "22nd". */
-private fun ordinal(day: Int): String = day.toString() + when {
+internal fun ordinal(day: Int): String = day.toString() + when {
     day % 100 in 11..13 -> "th"
     day % 10 == 1 -> "st"
     day % 10 == 2 -> "nd"

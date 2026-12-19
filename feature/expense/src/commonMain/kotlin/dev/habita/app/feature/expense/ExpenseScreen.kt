@@ -15,6 +15,9 @@ import dev.habita.app.core.ui.ScreenTransition
 import dev.habita.app.feature.expense.data.fileMonth
 import dev.habita.app.feature.expense.data.toMarkdown
 import dev.habita.app.feature.expense.ui.BudgetScreen
+import dev.habita.app.feature.expense.ui.BillForm
+import dev.habita.app.feature.expense.ui.LentForm
+import dev.habita.app.feature.expense.ui.MoneyScreen
 import dev.habita.app.feature.expense.ui.EditExpenseScreen
 import dev.habita.app.feature.expense.ui.ExpenseRoute
 import dev.habita.app.feature.expense.ui.ExpenseViewModel
@@ -40,6 +43,8 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
     val canGoForward by viewModel.canGoForward.collectAsStateWithLifecycle()
     val thisMonth by viewModel.thisMonth.collectAsStateWithLifecycle()
     val openRequest by feature.openRequest.collectAsStateWithLifecycle()
+    val bills by viewModel.bills.collectAsStateWithLifecycle()
+    val lent by viewModel.lent.collectAsStateWithLifecycle()
     val sms = rememberSmsAccess()
     val scope = rememberCoroutineScope()
     // Remembered here, outside the screen switch, so the month stays scrolled where it was after a
@@ -62,6 +67,7 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
         feature.consumeOpenRequest()
         when {
             request.add -> viewModel.openEdit(null)
+            request.money -> viewModel.openMoney()
             request.expenseId != null -> viewModel.openEdit(request.expenseId)
         }
     }
@@ -73,7 +79,7 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
 
     HabitaScreen {
         // The month is the root: a form slides in from the right and back out to the left.
-        ScreenTransition(route, isForward = { from, to -> from == ExpenseRoute.Month && to != ExpenseRoute.Month }) { screen ->
+        ScreenTransition(route, isForward = { from, to -> depth(to) > depth(from) }) { screen ->
             when (screen) {
                 ExpenseRoute.Month -> MonthScreen(
                     firstScroll = monthScroll,
@@ -93,6 +99,9 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
                     onOpen = { viewModel.openEdit(it) },
                     onSort = viewModel::setCategory,
                     onBudget = viewModel::openBudget,
+                    bills = bills,
+                    lent = lent,
+                    onMoney = viewModel::openMoney,
                     onImport = { scope.launch { viewModel.importSms(sms.inbox(feature.scanFrom())) } },
                     onExport = { summary?.let { saveFile("habita-expenses-${fileMonth(it.month)}.md", it.toMarkdown()) } },
                     onDismissMessage = { viewModel.showMessage(null) },
@@ -122,7 +131,38 @@ fun ExpenseScreen(feature: ExpenseFeature, onExit: () -> Unit) {
                     onBack = { viewModel.back() },
                     onSave = viewModel::saveBudget,
                 )
+
+                ExpenseRoute.Money -> MoneyScreen(
+                    bills = bills,
+                    lent = lent,
+                    onBack = { viewModel.back() },
+                    onBill = viewModel::openBill,
+                    onLent = viewModel::openLent,
+                    onReturned = viewModel::setReturned,
+                )
+
+                is ExpenseRoute.EditBill -> BillForm(
+                    bill = screen.id?.let { id -> bills.firstOrNull { it.id == id } },
+                    onBack = { viewModel.back() },
+                    onSave = viewModel::saveBill,
+                    onDelete = viewModel::deleteBill,
+                )
+
+                is ExpenseRoute.EditLent -> LentForm(
+                    lent = screen.id?.let { id -> lent.firstOrNull { it.id == id } },
+                    onBack = { viewModel.back() },
+                    onSave = viewModel::saveLent,
+                    onDelete = viewModel::deleteLent,
+                    onReturned = viewModel::setReturned,
+                )
             }
         }
     }
+}
+
+/** How deep a screen sits, so going deeper slides in from the right and back slides out. */
+private fun depth(route: ExpenseRoute): Int = when (route) {
+    ExpenseRoute.Month -> 0
+    is ExpenseRoute.EditBill, is ExpenseRoute.EditLent -> 2
+    else -> 1
 }

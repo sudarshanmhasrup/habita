@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.habita.app.core.data.newId
 import dev.habita.app.core.data.nowMillis
 import dev.habita.app.feature.expense.data.BankSms
+import dev.habita.app.feature.expense.data.Bill
+import dev.habita.app.feature.expense.data.Day
+import dev.habita.app.feature.expense.data.Lent
 import dev.habita.app.feature.expense.data.Expense
 import dev.habita.app.feature.expense.data.ExpensePart
 import dev.habita.app.feature.expense.data.ExpenseRepository
@@ -37,6 +40,15 @@ internal sealed interface ExpenseRoute {
 
     /** The monthly income and each category's limit. */
     data object Budget : ExpenseRoute
+
+    /** Bills that come back each month, and money lent. */
+    data object Money : ExpenseRoute
+
+    /** Adding a bill ([id] `null`) or editing one. */
+    data class EditBill(val id: String?) : ExpenseRoute
+
+    /** Adding money lent ([id] `null`) or editing it. */
+    data class EditLent(val id: String?) : ExpenseRoute
 }
 
 /**
@@ -129,8 +141,9 @@ internal class ExpenseViewModel(private val repository: ExpenseRepository) : Vie
 
     /** Goes back one screen. Returns `false` on the month screen, where back leaves the tracker. */
     fun back(): Boolean {
-        if (_route.value == ExpenseRoute.Month) return false
-        _route.value = ExpenseRoute.Month
+        val route = _route.value
+        if (route == ExpenseRoute.Month) return false
+        _route.value = if (route is ExpenseRoute.EditBill || route is ExpenseRoute.EditLent) ExpenseRoute.Money else ExpenseRoute.Month
         _draft.value = null
         return true
     }
@@ -256,6 +269,50 @@ internal class ExpenseViewModel(private val repository: ExpenseRepository) : Vie
 
     fun showMessage(text: String?) {
         _message.value = text
+    }
+
+    /** Bills, for the money screen and the card on the month. */
+    val bills: StateFlow<List<Bill>> = repository.bills.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Money lent, returned or not. */
+    val lent: StateFlow<List<Lent>> = repository.lent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun openMoney() {
+        _route.value = ExpenseRoute.Money
+    }
+
+    fun openBill(id: String?) {
+        _route.value = ExpenseRoute.EditBill(id)
+    }
+
+    fun openLent(id: String?) {
+        _route.value = ExpenseRoute.EditLent(id)
+    }
+
+    fun saveBill(bill: Bill) {
+        viewModelScope.launch { repository.saveBill(bill) }
+        _route.value = ExpenseRoute.Money
+    }
+
+    fun deleteBill(id: String) {
+        viewModelScope.launch { repository.deleteBill(id) }
+        _route.value = ExpenseRoute.Money
+    }
+
+    fun saveLent(lent: Lent) {
+        viewModelScope.launch { repository.saveLent(lent) }
+        _route.value = ExpenseRoute.Money
+    }
+
+    fun deleteLent(id: String) {
+        viewModelScope.launch { repository.deleteLent(id) }
+        _route.value = ExpenseRoute.Money
+    }
+
+    /** Marks money lent as paid back today, or as still owed when [back] is false. */
+    fun setReturned(lent: Lent, back: Boolean) {
+        val day = if (back) Day.of(nowMillis()).toString() else ""
+        viewModelScope.launch { repository.saveLent(lent.copy(returnedOn = day)) }
     }
 }
 

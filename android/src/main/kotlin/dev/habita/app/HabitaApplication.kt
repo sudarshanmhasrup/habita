@@ -11,6 +11,7 @@ import dev.habita.app.core.data.AndroidDatabaseFactory
 import dev.habita.app.core.update.UpdateState
 import dev.habita.app.feature.expense.ExpenseFeature
 import dev.habita.app.feature.expense.android.ExpenseHost
+import dev.habita.app.feature.expense.android.MoneyReminder
 import dev.habita.app.feature.food.FoodFeature
 import dev.habita.app.feature.food.android.FoodHost
 import dev.habita.app.feature.food.android.RefillReminder
@@ -40,6 +41,7 @@ class HabitaApplication : Application(), ExpenseHost, GymHost, FoodHost {
         super.onCreate()
         WaistReminder.schedule(this)
         RefillReminder.schedule(this)
+        MoneyReminder.schedule(this)
         UpdateNotifier.schedule(this)
         announceUpdatesInBackground()
         PushRegistration.start(app.core)

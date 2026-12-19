@@ -226,6 +226,31 @@ class ExpenseRepository(core: Core) {
         }
     }
 
+    /** Bills that come back on a set day, saved as values ("bill@<id>") so every device has them. */
+    internal val bills: Flow<List<Bill>> = values.withPrefix(Bill.PREFIX + "%").asFlow().mapToList(Dispatchers.Default)
+        .map { rows -> rows.mapNotNull { Bill.decode(it.key.removePrefix(Bill.PREFIX), it.value_) } }
+
+    /** Money lent to people, saved as values ("lent@<id>"). */
+    internal val lent: Flow<List<Lent>> = values.withPrefix(Lent.PREFIX + "%").asFlow().mapToList(Dispatchers.Default)
+        .map { rows -> rows.mapNotNull { Lent.decode(it.key.removePrefix(Lent.PREFIX), it.value_) } }
+
+    /** Saves [bill], as a new one when its id is blank. */
+    internal suspend fun saveBill(bill: Bill) = change {
+        val id = bill.id.ifBlank { newId() }
+        values.save(Bill.PREFIX + id, bill.copy(id = id).encode(), nowMillis(), 1)
+    }
+
+    /** Deletes a bill on every device: the value is emptied, like a settled order. */
+    internal suspend fun deleteBill(id: String) = change { values.save(Bill.PREFIX + id, "", nowMillis(), 1) }
+
+    /** Saves [lent], as a new one when its id is blank. */
+    internal suspend fun saveLent(lent: Lent) = change {
+        val id = lent.id.ifBlank { newId() }
+        values.save(Lent.PREFIX + id, lent.copy(id = id).encode(), nowMillis(), 1)
+    }
+
+    internal suspend fun deleteLent(id: String) = change { values.save(Lent.PREFIX + id, "", nowMillis(), 1) }
+
     /** Makes budget months start on [day] of the month, on every device. */
     internal suspend fun setPayDay(day: Int) = change {
         values.save(PAY_DAY, day.coerceIn(1, MAX_PAY_DAY).toString(), nowMillis(), 1)
