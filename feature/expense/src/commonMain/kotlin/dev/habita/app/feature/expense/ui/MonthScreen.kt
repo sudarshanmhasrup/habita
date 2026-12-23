@@ -373,7 +373,7 @@ internal fun SmallPill(text: String, selected: Boolean = false, onClick: () -> U
             .height(40.dp)
             .clip(ControlShape)
             .background(if (selected) colors.highlight else colors.background)
-            .border(1.dp, if (selected) colors.highlight else colors.border, ControlShape)
+            .border(1.dp, if (selected) colors.highlight else colors.controlEdge, ControlShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,

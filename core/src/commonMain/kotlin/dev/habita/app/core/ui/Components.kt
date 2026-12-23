@@ -251,7 +251,8 @@ fun HabitaCard(
     val shape = shapes.card
     val interaction = remember { MutableInteractionSource() }
     val plainCard = color == colors.card
-    val ink = colors.text
+    // On dark a full-strength outline and shadow would outshine what is on the card.
+    val ink = if (colors.isDark) colors.controlEdge else colors.text
     Column(
         modifier
             .then(if (onClick != null) Modifier.pressScale(interaction, 0.985f) else Modifier)
@@ -352,7 +353,7 @@ fun SecondaryButton(
     ButtonBox(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.background(colors.card, ControlShape).border(1.dp, colors.border, ControlShape),
+        modifier = modifier.background(colors.card, ControlShape).border(1.dp, colors.controlEdge, ControlShape),
     ) {
         HText(text, HabitaTheme.typography.button, color = if (enabled) color else colors.muted.copy(alpha = 0.6f))
     }
@@ -451,7 +452,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val colors = HabitaTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val fill by animateColorAsState(if (selected) colors.highlight else colors.card, tween(Motion.SHORT), label = "chipFill")
-    val edge by animateColorAsState(if (selected) colors.highlight else colors.border, tween(Motion.SHORT), label = "chipEdge")
+    val edge by animateColorAsState(if (selected) colors.highlight else colors.controlEdge, tween(Motion.SHORT), label = "chipEdge")
     val ink by animateColorAsState(if (selected) colors.onHighlight else colors.text, tween(Motion.SHORT), label = "chipInk")
     Box(
         modifier
@@ -504,7 +505,7 @@ fun LabeledField(
                 .fillMaxWidth()
                 .height(56.dp)
                 .background(colors.card, HabitaTheme.shapes.field)
-                .border(if (focused) 1.5.dp else 1.dp, if (focused) colors.accent else colors.border, HabitaTheme.shapes.field),
+                .border(if (focused) 1.5.dp else 1.dp, if (focused) colors.accent else colors.controlEdge, HabitaTheme.shapes.field),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) { inner() }
             },
@@ -624,15 +625,22 @@ private fun StepperButton(icon: ImageVector, label: String, onClick: () -> Unit)
 
 /** A thin progress bar; [progress] runs from 0 to 1 and glides to each new value. */
 @Composable
-fun ProgressBar(progress: Float, modifier: Modifier = Modifier, height: Dp = 4.dp, color: Color = HabitaTheme.colors.accent) {
-    val colors = HabitaTheme.colors
+fun ProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 4.dp,
+    color: Color = HabitaTheme.colors.accent,
+    track: Color = HabitaTheme.colors.border,
+) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(progress) { shown.animateTo(progress.coerceIn(0f, 1f), tween(Motion.LONG, easing = Motion.Ease)) }
     Canvas(modifier.fillMaxWidth().height(height)) {
         val y = size.height / 2
-        drawLine(colors.border, Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
-        val end = size.width * shown.value
-        if (end > 0f) drawLine(color, Offset(0f, y), Offset(end, y), size.height, StrokeCap.Round)
+        // The round ends stick out by half the height, so the line starts and stops that much inside.
+        val start = size.height / 2
+        val length = size.width - size.height
+        drawLine(track, Offset(start, y), Offset(start + length, y), size.height, StrokeCap.Round)
+        if (shown.value > 0f) drawLine(color, Offset(start, y), Offset(start + length * shown.value, y), size.height, StrokeCap.Round)
     }
 }
 
@@ -696,4 +704,20 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, detail
 @Composable
 fun Divider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(HabitaTheme.colors.border))
+}
+
+/** A square checkbox, filled with a tick once done. */
+@Composable
+fun CheckBox(done: Boolean) {
+    val colors = HabitaTheme.colors
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        Modifier
+            .size(24.dp)
+            .clip(shape)
+            .then(if (done) Modifier.background(colors.accent) else Modifier.border(1.5.dp, colors.muted, shape)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (done) HIcon(HabitaIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.onAccent)
+    }
 }

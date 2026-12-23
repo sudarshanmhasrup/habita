@@ -165,7 +165,7 @@ enum class Accent(
         "style-stamps", "Stamps", Color(0xFFB2263A), Color(0xFFF2DE4B),
         Style(
             light = look(
-                isDark = false, background = 0xFFF2DE4B, card = 0xFFFFFDF2, border = 0xFF1E1C14,
+                isDark = false, background = 0xFFF6E58A, card = 0xFFFFFDF2, border = 0xFFDAD3B2,
                 text = 0xFF1E1C14, muted = 0xFF5A5434, accent = 0xFFB2263A, onAccent = 0xFFFFFFFF,
                 highlight = 0xFFB2263A, onHighlight = 0xFFFFFFFF,
             ),
@@ -177,6 +177,9 @@ enum class Accent(
 
     /** True for a whole look with its own page colour; false for a plain theme colour. */
     val isStyle: Boolean get() = style != null
+
+    /** Whether this style is dark by nature, so light and dark mode look the same. */
+    val alwaysDark: Boolean get() = style?.light?.isDark == true
 
     /** The fonts: a style's own pair, else the plain Unbounded and Manrope. */
     val fonts: FontSet

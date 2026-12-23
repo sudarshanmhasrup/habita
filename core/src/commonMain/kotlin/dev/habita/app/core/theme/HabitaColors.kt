@@ -2,6 +2,7 @@ package dev.habita.app.core.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Every colour the app draws with. [Accent.palette] builds one for each theme colour, light and
@@ -32,4 +33,7 @@ data class HabitaColors(
     val effortEasy: Color,
     val effortMedium: Color,
     val effortHard: Color,
-)
+) {
+    /** The outline of a control: stronger than a card or divider line, so a button reads as one. */
+    val controlEdge: Color get() = lerp(border, muted, 0.35f)
+}

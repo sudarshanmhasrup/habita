@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ import dev.habita.app.core.ui.SecondaryButton
 import dev.habita.app.core.ui.appear
 import dev.habita.app.feature.expense.ExpenseToday
 import dev.habita.app.feature.expense.data.formatRupees
+import dev.habita.app.feature.expense.ui.AmountLeft
 import dev.habita.app.feature.food.FoodToday
 import dev.habita.app.feature.gym.GymToday
 import dev.habita.app.feature.routine.RoutineToday
@@ -66,6 +69,7 @@ internal class HomeActions(
     val openGym: () -> Unit,
     val openRoutine: () -> Unit,
     val openFood: () -> Unit,
+    val openRecipe: (mealId: String) -> Unit,
     val refillFood: () -> Unit,
     val routineDone: (taskId: String) -> Unit,
     val openExpense: () -> Unit,
@@ -90,7 +94,11 @@ internal fun ColumnScope.StyleHero(style: Accent, today: HomeToday, actions: Hom
     }
 }
 
-/** The rest of home in a style: the cards the hero doesn't already cover, in the style's order. */
+/**
+ * The rest of home in a style: only the cards the hero doesn't already cover, in the style's order,
+ * so nothing is on the page twice. Where the hero covers food, its card still shows up to ask about
+ * a refill.
+ */
 @Composable
 internal fun ColumnScope.StyleBody(style: Accent, today: HomeToday, actions: HomeActions) {
     @Composable
@@ -98,15 +106,26 @@ internal fun ColumnScope.StyleBody(style: Accent, today: HomeToday, actions: Hom
         val modifier = Modifier.appear(index + 1)
         when (part) {
             Part.ROUTINE -> today.routine?.let { RoutineCard(it, actions.openRoutine, actions.routineDone, modifier); Gap(Space.item) }
-            Part.FOOD -> today.food?.let { FoodCard(it, actions.openFood, actions.refillFood, modifier); Gap(Space.item) }
+            Part.FOOD -> today.food?.let { FoodCard(it, actions, modifier); Gap(Space.item) }
             Part.GYM -> today.gym?.let { GymCard(it, actions.startWorkout, actions.openGym, modifier); Gap(Space.item) }
             Part.EXPENSE -> today.expense?.let { ExpenseCard(it, actions.openExpense, actions.addExpense, modifier); Gap(Space.item) }
         }
     }
+    @Composable
+    fun refill() {
+        if (today.food?.refillQuestion != null) cards(Part.FOOD)
+    }
     when (style) {
-        Accent.DIAL -> cards(Part.ROUTINE, Part.GYM, Part.FOOD, Part.EXPENSE)
-        Accent.PAPER -> cards(Part.EXPENSE, Part.FOOD, Part.GYM)
-        Accent.POSTER -> cards(Part.ROUTINE, Part.GYM, Part.FOOD, Part.EXPENSE)
+        Accent.DIAL -> {
+            refill()
+            cards(Part.GYM)
+            SecondaryButton("Add expense", actions.addExpense, Modifier.fillMaxWidth())
+        }
+        Accent.PAPER -> {
+            refill()
+            cards(Part.EXPENSE)
+        }
+        Accent.POSTER -> cards(Part.GYM, Part.FOOD)
         Accent.CHALK -> cards(Part.ROUTINE, Part.FOOD, Part.EXPENSE)
         Accent.TONAL -> cards(Part.FOOD, Part.GYM, Part.EXPENSE)
         Accent.RECEIPT -> cards(Part.ROUTINE, Part.GYM, Part.FOOD)
@@ -124,11 +143,21 @@ private fun RoutineToday.fraction(): Float = if (total > 0) done.toFloat() / tot
 
 private fun ExpenseToday.spentFraction(): Float = if (incomeSet && incomePaise > 0) spentPaise.toFloat() / incomePaise else 0f
 
-/** What's left this month, or what's been spent when there's no income set. */
-private fun ExpenseToday.headline(): Pair<String, String> = when {
-    !incomeSet -> formatRupees(spentPaise) to "spent in $monthName"
-    leftPaise < 0 -> formatRupees(-leftPaise) to "over in $monthName"
-    else -> formatRupees(leftPaise) to "left in $monthName"
+/** What [MoneyAmount] counts: what's left this month, or what's been spent when there's no income set. */
+private fun ExpenseToday.amountLabel(): String = when {
+    !incomeSet -> "spent in $monthName"
+    leftPaise < 0 -> "over in $monthName"
+    else -> "left in $monthName"
+}
+
+/** The month's amount. What's left stays hidden until its eye is tapped, as it does everywhere else. */
+@Composable
+private fun MoneyAmount(expense: ExpenseToday, style: TextStyle, color: Color, eyeTint: Color = HabitaTheme.colors.muted) {
+    if (expense.incomeSet) {
+        AmountLeft(if (expense.leftPaise < 0) -expense.leftPaise else expense.leftPaise, style, color, eyeTint = eyeTint)
+    } else {
+        HText(formatRupees(expense.spentPaise), style, color = color, maxLines = 1)
+    }
 }
 
 // Dial: an instrument panel. A gauge for the routine and a row of keys for the rest.
@@ -148,15 +177,30 @@ private fun ColumnScope.DialHero(today: HomeToday, actions: HomeActions) {
                 HText("done today", type.caption, color = colors.muted)
             }
         }
+        val next = routine?.nextTaskId
+        if (next != null) {
+            Gap(Space.item)
+            Overline("Next")
+            Gap(Space.tiny)
+            HText(routine.nextTask.orEmpty(), type.title)
+            Gap(Space.item)
+            PrimaryButton("Done", { actions.routineDone(next) }, Modifier.fillMaxWidth())
+        }
     }
     Gap(Space.item)
-    Row(Modifier.fillMaxWidth().appear(1), horizontalArrangement = Arrangement.spacedBy(Space.inside)) {
-        Key("Gym", today.gym?.let { "${it.workoutsThisWeek}/7" } ?: "–", "this week", actions.openGym, Modifier.weight(1f))
+    val money = today.expense
+    val over = money != null && money.incomeSet && money.leftPaise < 0
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).appear(1), horizontalArrangement = Arrangement.spacedBy(Space.inside)) {
+        Key("Gym", today.gym?.let { "${it.workoutsThisWeek}/${it.weeklyGoal}" } ?: "–", "this week", actions.openGym, Modifier.weight(1f))
         Key("Food", today.food?.takeIf { it.hasPlan }?.let { "${it.proteinGrams} g" } ?: "–", "protein", actions.openFood, Modifier.weight(1f))
         Key(
             "Money",
-            today.expense?.let { if (it.incomeSet) "${(100 - it.spentFraction() * 100).toInt().coerceAtLeast(0)}%" else "–" } ?: "–",
-            "left",
+            when {
+                money == null || !money.incomeSet -> "–"
+                over -> "Over"
+                else -> "${(100 - money.spentFraction() * 100).toInt()}%"
+            },
+            listOfNotNull(if (over) "income" else "left", money?.toSort?.takeIf { it > 0 }?.let { "$it new" }).joinToString(" · "),
             actions.openExpense,
             Modifier.weight(1f),
         )
@@ -168,11 +212,11 @@ private fun ColumnScope.DialHero(today: HomeToday, actions: HomeActions) {
 private fun Key(label: String, value: String, unit: String, onClick: () -> Unit, modifier: Modifier) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
-    HabitaCard(modifier, onClick = onClick, contentPadding = PaddingValues(16.dp)) {
+    HabitaCard(modifier.fillMaxHeight(), onClick = onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp)) {
         Overline(label, color = colors.muted)
         Gap(Space.tiny)
         HText(value, type.stat, maxLines = 1)
-        HText(unit, type.caption, color = colors.muted, maxLines = 1)
+        HText(unit, type.caption, color = colors.muted, maxLines = 2)
     }
 }
 
@@ -210,7 +254,7 @@ private fun ColumnScope.PaperHero(today: HomeToday, actions: HomeActions) {
         }
         today.food?.let { food ->
             PlannerLine(
-                checked = false,
+                checked = null,
                 text = if (food.hasPlan) food.nextMeal ?: "Your meals" else "Add a meal plan",
                 note = food.nextMealTime ?: "",
                 onCheck = null,
@@ -218,17 +262,15 @@ private fun ColumnScope.PaperHero(today: HomeToday, actions: HomeActions) {
             )
         }
         today.gym?.let { gym ->
+            val trained = gym.todayIndex in gym.trainedDays && !gym.inProgress
             PlannerLine(
-                checked = gym.todayIndex in gym.trainedDays,
-                text = gym.name,
+                // Once today's workout is done, [GymToday.name] is already the next one.
+                checked = true.takeIf { trained },
+                text = if (trained) "Workout done" else gym.name,
                 note = if (gym.inProgress) "going" else "gym",
                 onCheck = null,
-                onClick = { actions.startWorkout(gym.workoutId) },
+                onClick = actions.openGym,
             )
-        }
-        today.expense?.let { expense ->
-            val (amount, label) = expense.headline()
-            PlannerLine(checked = false, text = "$amount $label", note = "", onCheck = null, onClick = actions.openExpense)
         }
         if (today.routine?.nextTaskId != null) {
             Gap(Space.item)
@@ -237,9 +279,13 @@ private fun ColumnScope.PaperHero(today: HomeToday, actions: HomeActions) {
     }
 }
 
-/** One line of the planner: a box, the thing, a note in the margin, and a rule underneath. */
+/**
+ * One line of the planner: a box, the thing, a note in the margin, and a rule underneath. Only what
+ * can be ticked here, or is done, gets a box; with [checked] null the line gets a bullet, so nothing
+ * looks tickable that isn't.
+ */
 @Composable
-private fun PlannerLine(checked: Boolean, text: String, note: String, onCheck: (() -> Unit)?, onClick: () -> Unit) {
+private fun PlannerLine(checked: Boolean?, text: String, note: String, onCheck: (() -> Unit)?, onClick: () -> Unit) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
     Row(
@@ -249,14 +295,19 @@ private fun PlannerLine(checked: Boolean, text: String, note: String, onCheck: (
         Box(
             Modifier
                 .size(26.dp)
-                .border(1.5.dp, colors.text, RoundedCornerShape(4.dp))
+                .then(if (checked != null) Modifier.border(1.5.dp, colors.text, RoundedCornerShape(4.dp)) else Modifier)
                 .then(if (onCheck != null) Modifier.clickable(role = Role.Checkbox, onClickLabel = "Done", onClick = onCheck) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) HText("✓", type.hand, color = colors.accent)
+            when (checked) {
+                true -> HText("✓", type.hand, color = colors.accent)
+                null -> Box(Modifier.size(7.dp).background(colors.text, CircleShape))
+                false -> Unit
+            }
         }
         Gap(Space.item)
-        HText(text, type.hand, Modifier.weight(1f), color = if (checked) colors.muted else colors.text, maxLines = 1)
+        HText(text, type.hand, Modifier.weight(1f), color = if (checked == true) colors.muted else colors.text, maxLines = 2)
+        if (note.isNotEmpty()) Gap(Space.item)
         if (note.isNotEmpty()) HText(note, type.caption, color = colors.accent)
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -268,36 +319,46 @@ private fun PlannerLine(checked: Boolean, text: String, note: String, onCheck: (
 private fun ColumnScope.PosterHero(today: HomeToday, actions: HomeActions) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
-    val routine = today.routine
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .appear(0)
-            .background(colors.accent)
-            .clickable(role = Role.Button, onClick = actions.openRoutine)
-            .padding(Space.card),
-    ) {
-        Overline("Routine today", color = colors.onAccent)
-        HText(
-            routine?.let { "${it.done}/${it.total}" } ?: "–",
-            type.display.copy(fontSize = 96.sp, lineHeight = 100.sp),
-            color = colors.onAccent,
-            maxLines = 1,
-        )
-        HText(routine?.nextTask?.let { "Next: $it" } ?: "All done", type.bodyStrong, color = colors.onAccent, maxLines = 2)
+    today.routine?.let { routine ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .appear(0)
+                .background(colors.accent)
+                .clickable(role = Role.Button, onClick = actions.openRoutine)
+                .padding(Space.card),
+        ) {
+            Overline("Routine today", color = colors.onAccent)
+            HText(
+                "${routine.done}/${routine.total}",
+                type.display.copy(fontSize = 96.sp, lineHeight = 100.sp),
+                color = colors.onAccent,
+                maxLines = 1,
+            )
+            HText(routine.nextTask?.let { "Next: $it" } ?: "All done", type.bodyStrong, color = colors.onAccent, maxLines = 2)
+            val next = routine.nextTaskId
+            if (next != null) {
+                Gap(Space.item)
+                SecondaryButton("Done", { actions.routineDone(next) }, Modifier.fillMaxWidth())
+            }
+        }
     }
     today.expense?.let { expense ->
-        val (amount, label) = expense.headline()
+        // On dark the highlight is the accent, which would run the two blocks into one.
+        val block = if (colors.highlight == colors.accent) colors.card else colors.highlight
+        val ink = if (colors.highlight == colors.accent) colors.text else colors.onHighlight
         Column(
             Modifier
                 .fillMaxWidth()
                 .appear(1)
-                .background(colors.highlight)
+                .background(block)
                 .clickable(role = Role.Button, onClick = actions.openExpense)
                 .padding(Space.card),
         ) {
-            HText(amount, type.display.copy(fontSize = 44.sp, lineHeight = 48.sp), color = colors.onHighlight, maxLines = 1)
-            HText(label, type.bodyStrong, color = colors.onHighlight)
+            MoneyAmount(expense, type.display.copy(fontSize = 44.sp, lineHeight = 48.sp), ink, eyeTint = ink)
+            HText(expense.amountLabel(), type.bodyStrong, color = ink)
+            Gap(Space.item)
+            SecondaryButton("Add expense", actions.addExpense, Modifier.fillMaxWidth())
         }
     }
 }
@@ -317,7 +378,7 @@ private fun ColumnScope.PlatesHero(gym: GymToday, actions: HomeActions) {
         Gap(Space.card)
         Plates(gym.trainedDays, gym.todayIndex)
         Gap(Space.inside)
-        HText(weekLineOf(gym.workoutsThisWeek), type.caption, color = colors.muted)
+        HText(weekLineOf(gym), type.caption, color = colors.muted)
         if (gym.waistDue) {
             Gap(Space.inside)
             HText("Sunday: measure your waist and log it in the gym.", type.caption, color = colors.accent)
@@ -357,13 +418,13 @@ private fun ColumnScope.TonalHero(today: HomeToday, actions: HomeActions) {
     val type = HabitaTheme.typography
     val routine = today.routine ?: return
     HabitaCard(Modifier.fillMaxWidth().appear(0), onClick = actions.openRoutine, color = colors.highlight) {
-        Overline(routine.nextGroup ?: "Routine", color = colors.onHighlight)
+        Overline("Routine", color = colors.onHighlight)
         Gap(Space.inside)
         HText(routine.nextTask ?: "All done for today", type.headline, color = colors.onHighlight)
         Gap(Space.item)
         HText("${routine.done} of ${routine.total} done", type.body, color = colors.onHighlight)
         Gap(Space.inside)
-        ProgressBar(routine.fraction(), height = 6.dp, color = colors.onHighlight)
+        ProgressBar(routine.fraction(), height = 6.dp, color = colors.onHighlight, track = colors.onHighlight.copy(alpha = 0.3f))
         val next = routine.nextTaskId
         if (next != null) {
             Gap(Space.card)
@@ -389,17 +450,21 @@ private fun ColumnScope.ReceiptHero(today: HomeToday, actions: HomeActions) {
         Gap(Space.inside)
         DashedRule()
         Gap(Space.inside)
-        ReceiptLine("Spent", formatRupees(expense.spentPaise))
-        if (expense.incomeSet) ReceiptLine("Income", formatRupees(expense.incomePaise))
+        // Income and spent together would give away the hidden amount, so only one of them shows.
+        if (expense.incomeSet) {
+            ReceiptLine("Income", formatRupees(expense.incomePaise))
+        } else {
+            ReceiptLine("Spent", formatRupees(expense.spentPaise))
+        }
         if (expense.toSort > 0) ReceiptLine("To sort", expense.toSort.toString())
         Gap(Space.inside)
         DashedRule()
         Gap(Space.inside)
         if (expense.incomeSet) {
             val over = expense.leftPaise < 0
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 HText(if (over) "OVER" else "LEFT", type.title, Modifier.weight(1f))
-                HText(formatRupees(if (over) -expense.leftPaise else expense.leftPaise), type.title, color = if (over) colors.error else colors.text)
+                MoneyAmount(expense, type.title, if (over) colors.error else colors.text)
             }
             Gap(Space.card)
         }
@@ -501,21 +566,32 @@ private fun RiverStop(stop: Stop, first: Boolean, last: Boolean) {
 
 // Focus: one thing now, in big type. Everything else waits in a short list.
 
-/** The one thing to do now: the next routine task, else the workout, else the refill. */
-private class Focus(val label: String, val title: String, val detail: String, val button: String, val onClick: () -> Unit, val part: Part)
+/**
+ * The one thing to do now: the next routine task, else the workout, else the refill. [onOpen] opens
+ * the screen it comes from, since that one is left out of the list below.
+ */
+private class Focus(
+    val label: String,
+    val title: String,
+    val detail: String,
+    val button: String,
+    val onClick: () -> Unit,
+    val part: Part,
+    val onOpen: () -> Unit,
+)
 
 private fun focusOf(today: HomeToday, actions: HomeActions): Focus? {
     val routine = today.routine
     val next = routine?.nextTaskId
     if (routine != null && next != null) {
-        return Focus(routine.nextGroup ?: "Routine", routine.nextTask.orEmpty(), "${routine.done} of ${routine.total} done", "Done", { actions.routineDone(next) }, Part.ROUTINE)
+        return Focus("Routine", routine.nextTask.orEmpty(), "${routine.done} of ${routine.total} done", "Done", { actions.routineDone(next) }, Part.ROUTINE, actions.openRoutine)
     }
     val gym = today.gym
     if (gym != null && gym.todayIndex !in gym.trainedDays) {
-        return Focus("Gym", gym.name, gym.detail, if (gym.inProgress) "Resume workout" else "Start workout", { actions.startWorkout(gym.workoutId) }, Part.GYM)
+        return Focus("Gym", gym.name, gym.detail, if (gym.inProgress) "Resume workout" else "Start workout", { actions.startWorkout(gym.workoutId) }, Part.GYM, actions.openGym)
     }
     val food = today.food
-    if (food?.refillQuestion != null) return Focus("Food", food.refillQuestion.orEmpty(), "Your pantry is running low.", "Refill", actions.refillFood, Part.FOOD)
+    if (food?.refillQuestion != null) return Focus("Food", food.refillQuestion.orEmpty(), "Your pantry is running low.", "Refill", actions.refillFood, Part.FOOD, actions.openFood)
     return null
 }
 
@@ -523,6 +599,8 @@ private fun focusOf(today: HomeToday, actions: HomeActions): Focus? {
 private fun ColumnScope.FocusHero(today: HomeToday, actions: HomeActions) {
     val colors = HabitaTheme.colors
     val type = HabitaTheme.typography
+    // Until the day has loaded there is no telling whether anything is left.
+    if (today.routine == null || today.gym == null) return
     val focus = focusOf(today, actions)
     Column(Modifier.fillMaxWidth().appear(0)) {
         Overline(focus?.let { "Now · ${it.label}" } ?: "Now", color = colors.accent)
@@ -533,6 +611,8 @@ private fun ColumnScope.FocusHero(today: HomeToday, actions: HomeActions) {
         if (focus != null) {
             Gap(Space.card)
             PrimaryButton(focus.button, focus.onClick, Modifier.fillMaxWidth())
+            Gap(Space.inside)
+            SecondaryButton(if (focus.part == Part.ROUTINE) "See all" else "Open ${focus.label.lowercase()}", focus.onOpen, Modifier.fillMaxWidth())
         }
     }
 }
@@ -547,13 +627,18 @@ private fun ColumnScope.LaterList(today: HomeToday, actions: HomeActions) {
     HabitaCard(Modifier.fillMaxWidth().appear(2), contentPadding = PaddingValues(horizontal = Space.card, vertical = Space.inside)) {
         val rows = buildList {
             today.routine?.takeIf { focus != Part.ROUTINE }?.let { add(Triple("Routine", "${it.done} of ${it.total}", actions.openRoutine)) }
-            today.gym?.takeIf { focus != Part.GYM }?.let { add(Triple(it.name, weekLineOf(it.workoutsThisWeek), actions.openGym)) }
+            today.gym?.takeIf { focus != Part.GYM }?.let { add(Triple(it.name, weekLineOf(it), actions.openGym)) }
             today.food?.takeIf { focus != Part.FOOD }?.let { add(Triple(if (it.hasPlan) it.nextMeal ?: "Food" else "Add a meal plan", it.nextMealTime.orEmpty(), actions.openFood)) }
-            today.expense?.let { val (amount, label) = it.headline(); add(Triple("Money", "$amount $label", actions.openExpense)) }
         }
         rows.forEachIndexed { index, (title, value, onClick) ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
-            LaterRow(title, value, onClick)
+            LaterRow(title, onClick) { HText(value, HabitaTheme.typography.caption, color = colors.muted, maxLines = 1) }
+        }
+        today.expense?.let { expense ->
+            if (rows.isNotEmpty()) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            LaterRow(expense.amountLabel().replaceFirstChar { it.uppercase() }, actions.openExpense) {
+                MoneyAmount(expense, HabitaTheme.typography.label, colors.text)
+            }
         }
     }
     Gap(Space.item)
@@ -561,15 +646,14 @@ private fun ColumnScope.LaterList(today: HomeToday, actions: HomeActions) {
 }
 
 @Composable
-private fun LaterRow(title: String, value: String, onClick: () -> Unit) {
-    val colors = HabitaTheme.colors
+private fun LaterRow(title: String, onClick: () -> Unit, value: @Composable () -> Unit) {
     val type = HabitaTheme.typography
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HText(title, type.bodyStrong, Modifier.weight(1f), maxLines = 1)
-        HText(value, type.caption, color = colors.muted, maxLines = 1)
+        value()
     }
 }
 
@@ -578,33 +662,45 @@ private fun LaterRow(title: String, value: String, onClick: () -> Unit) {
 @Composable
 private fun ColumnScope.OrbitsHero(today: HomeToday, actions: HomeActions) {
     val colors = HabitaTheme.colors
-    val type = HabitaTheme.typography
-    val orbits = listOf(
-        Triple("Routine", today.routine?.fraction() ?: 0f, colors.accent),
-        Triple("Gym this week", (today.gym?.workoutsThisWeek ?: 0) / 7f, colors.text),
-        Triple("Money spent", today.expense?.spentFraction() ?: 0f, colors.muted),
+    val orbits = listOfNotNull(
+        today.routine?.let { Orbit("Routine", "${it.done} of ${it.total}", it.fraction(), colors.accent) },
+        today.gym?.let { Orbit("Gym", "${it.workoutsThisWeek} of ${it.weeklyGoal}", it.workoutsThisWeek.toFloat() / it.weeklyGoal.coerceAtLeast(1), colors.text) },
+        today.expense?.takeIf { it.incomeSet }?.let { Orbit("Spent", "${(it.spentFraction() * 100).toInt()}%", it.spentFraction(), colors.muted) },
     )
-    Column(Modifier.fillMaxWidth().appear(0).clickable(role = Role.Button, onClick = actions.openRoutine), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(220.dp).semantics { contentDescription = orbits.joinToString { "${it.first} ${(it.second * 100).toInt()}%" } }) {
+    Row(
+        Modifier.fillMaxWidth().appear(0).clickable(role = Role.Button, onClick = actions.openRoutine),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(132.dp)) {
             val stroke = 6.dp.toPx()
-            orbits.forEachIndexed { index, (_, progress, color) ->
-                val inset = stroke / 2 + index * 26.dp.toPx()
+            orbits.forEachIndexed { index, orbit ->
+                val inset = stroke / 2 + index * 17.dp.toPx()
                 val arc = Size(size.width - inset * 2, size.height - inset * 2)
                 drawArc(colors.border, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(1.dp.toPx()))
-                if (progress > 0f) {
-                    drawArc(color, -90f, 360f * progress.coerceIn(0f, 1f), false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                if (orbit.progress > 0f) {
+                    drawArc(orbit.color, -90f, 360f * orbit.progress.coerceIn(0f, 1f), false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
                 }
             }
-            drawCircle(colors.accent, 10.dp.toPx())
+            drawCircle(colors.accent, 7.dp.toPx())
         }
-        Gap(Space.item)
-        orbits.forEach { (label, progress, color) ->
-            Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(color, CircleShape))
-                Gap(Space.inside)
-                HText("$label · ${(progress.coerceIn(0f, 1f) * 100).toInt()}%", type.caption, color = colors.muted)
-            }
+        Gap(Space.card)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.inside)) {
+            orbits.forEach { OrbitKey(it) }
         }
+    }
+}
+
+/** One ring: what it counts, the count in words, how full it is (0 to 1) and its colour. */
+private class Orbit(val label: String, val value: String, val progress: Float, val color: Color)
+
+@Composable
+private fun OrbitKey(orbit: Orbit) {
+    val type = HabitaTheme.typography
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(orbit.color, CircleShape))
+        Gap(Space.inside)
+        HText(orbit.label, type.caption, Modifier.weight(1f), color = HabitaTheme.colors.muted, maxLines = 1)
+        HText(orbit.value, type.label)
     }
 }
 
@@ -616,9 +712,14 @@ private fun ColumnScope.StampsHero(today: HomeToday, actions: HomeActions) {
     val type = HabitaTheme.typography
     val gym = today.gym ?: return
     HabitaCard(Modifier.fillMaxWidth().appear(0), onClick = actions.openGym) {
-        Overline("Gym stamp card", color = colors.accent)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Overline(if (gym.inProgress) "Gym · in progress" else "Gym · up next", Modifier.weight(1f), color = colors.accent)
+            HText(weekLineOf(gym), type.caption, color = colors.muted)
+        }
+        Gap(Space.inside)
+        HText(gym.name, type.headline)
         Gap(Space.tiny)
-        HText(weekLineOf(gym.workoutsThisWeek), type.headline)
+        HText(gym.detail, type.body, color = colors.muted)
         Gap(Space.card)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { day, letter ->
@@ -626,7 +727,7 @@ private fun ColumnScope.StampsHero(today: HomeToday, actions: HomeActions) {
                 Box(
                     Modifier
                         .size(38.dp)
-                        .border(2.dp, if (done) colors.accent else colors.border, CircleShape)
+                        .border(2.dp, if (done || day == gym.todayIndex) colors.accent else colors.border, CircleShape)
                         .padding(4.dp)
                         .background(if (done) colors.accent else Color.Transparent, CircleShape)
                         .semantics { if (done) contentDescription = "Trained" },

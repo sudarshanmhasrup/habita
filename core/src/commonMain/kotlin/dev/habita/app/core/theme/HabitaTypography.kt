@@ -39,7 +39,6 @@ import dev.habita.app.core.resources.manrope_semibold
 import dev.habita.app.core.resources.plexmono_400
 import dev.habita.app.core.resources.plexmono_600
 import dev.habita.app.core.resources.plexmono_700
-import dev.habita.app.core.resources.sora_300
 import dev.habita.app.core.resources.sora_400
 import dev.habita.app.core.resources.sora_600
 import dev.habita.app.core.resources.unbounded_semibold
@@ -102,7 +101,7 @@ private fun plainTypography(): HabitaTypography {
         caption = TextStyle(fontFamily = manrope, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
         button = TextStyle(fontFamily = manrope, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
         number = TextStyle(fontFamily = unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.4).sp, fontFeatureSettings = "tnum"),
-        overline = TextStyle(fontFamily = manrope, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp),
+        overline = TextStyle(fontFamily = manrope, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp),
         stat = TextStyle(fontFamily = unbounded, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         wordmark = TextStyle(fontFamily = unbounded, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 48.sp),
         hand = bodyStrong,
@@ -123,7 +122,7 @@ private fun fonts(set: FontSet): Fonts = when (set) {
         Font(Res.font.intertight_500, FontWeight.Medium),
         Font(Res.font.intertight_800, FontWeight.ExtraBold),
         Font(Res.font.intertight_900, FontWeight.Black),
-    ).let { Fonts(it, FontWeight.Black, it, tracking = (-0.04).em) }
+    ).let { Fonts(it, FontWeight.Black, it, tracking = (-0.02).em) }
     FontSet.BARLOW -> Fonts(
         FontFamily(Font(Res.font.barlowcondensed_600, FontWeight.SemiBold), Font(Res.font.barlowcondensed_800, FontWeight.ExtraBold)),
         FontWeight.ExtraBold,
@@ -146,10 +145,9 @@ private fun fonts(set: FontSet): Fonts = when (set) {
         Font(Res.font.bricolage_800, FontWeight.ExtraBold),
     ).let { Fonts(it, FontWeight.ExtraBold, it, tracking = (-0.03).em) }
     FontSet.SORA -> FontFamily(
-        Font(Res.font.sora_300, FontWeight.Light),
         Font(Res.font.sora_400, FontWeight.Normal),
         Font(Res.font.sora_600, FontWeight.SemiBold),
-    ).let { Fonts(it, FontWeight.Light, it) }
+    ).let { Fonts(it, FontWeight.Normal, it) }
     FontSet.GABARITO -> FontFamily(
         Font(Res.font.gabarito_400, FontWeight.Normal),
         Font(Res.font.gabarito_600, FontWeight.SemiBold),
@@ -179,8 +177,6 @@ internal fun habitaTypography(set: FontSet = FontSet.HABITA): HabitaTypography {
     val f = fonts(set)
     val big = f.display
     val heavy = f.displayWeight
-    // Numbers stay sturdy even where headings are light.
-    val numberWeight = if (heavy == FontWeight.Light) FontWeight.Normal else heavy
     val text = f.text
     fun heading(size: Int, line: Int, weight: FontWeight = heavy, features: String? = null) = TextStyle(
         fontFamily = big, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
@@ -190,16 +186,16 @@ internal fun habitaTypography(set: FontSet = FontSet.HABITA): HabitaTypography {
     return HabitaTypography(
         display = heading(30, 38),
         headline = heading(24, 31),
-        timer = heading(60, 70, numberWeight, "tnum"),
+        timer = heading(60, 70, features = "tnum"),
         title = TextStyle(fontFamily = text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
         body = TextStyle(fontFamily = text, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
         bodyStrong = bodyStrong,
         label = TextStyle(fontFamily = text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
         caption = TextStyle(fontFamily = text, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
         button = TextStyle(fontFamily = text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-        number = heading(26, 32, numberWeight, "tnum"),
-        overline = TextStyle(fontFamily = text, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp),
-        stat = heading(20, 26, numberWeight, "tnum"),
+        number = heading(26, 32, features = "tnum"),
+        overline = TextStyle(fontFamily = text, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp),
+        stat = heading(20, 26, features = "tnum"),
         wordmark = heading(40, 48),
         hand = f.hand?.let { TextStyle(fontFamily = it, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp) } ?: bodyStrong,
     )

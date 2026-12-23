@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,10 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
-import dev.habita.app.core.ui.Chip
+import dev.habita.app.core.ui.CheckBox
 import dev.habita.app.core.ui.Gap
 import dev.habita.app.core.ui.LocalMascot
 import dev.habita.app.core.ui.PipMood
@@ -193,13 +196,19 @@ private fun DayLogCard(
             color = colors.muted,
         )
         meals.forEach { meal ->
-            Gap(Space.inside)
-            Chip(
-                listOfNotNull(meal.time, shortName(meal)).joinToString(" · "),
-                meal.id in picked,
-                { picked = if (meal.id in picked) picked - meal.id else picked + meal.id },
-                Modifier.fillMaxWidth(),
-            )
+            val ticked = meal.id in picked
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(ticked, role = Role.Checkbox) { picked = if (it) picked + meal.id else picked - meal.id },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CheckBox(ticked)
+                Gap(Space.item)
+                HText(shortName(meal), type.body, Modifier.weight(1f))
+                meal.time?.let { HText(it, type.caption, color = colors.muted) }
+            }
         }
         Gap(Space.item)
         PrimaryButton("Save", { onLogDay(day, picked); changing = false }, Modifier.fillMaxWidth())

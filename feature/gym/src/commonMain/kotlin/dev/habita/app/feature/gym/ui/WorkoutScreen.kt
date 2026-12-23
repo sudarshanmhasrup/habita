@@ -281,7 +281,8 @@ private fun ColumnScope.WarmUpUpcoming(active: ActiveWorkout) {
     Gap(Space.item)
     val upcoming = active.warmUpQueue.drop(1)
     if (upcoming.isEmpty()) {
-        HText("${active.warmUp.restSeconds / 60} min break, then the main workout", type.body, color = colors.muted)
+        val rest = active.warmUp.restSeconds / 60
+        HText(if (rest > 0) "$rest min break, then the main workout" else "The main workout", type.body, color = colors.muted)
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(Space.item)) {
             upcoming.forEach { index ->
@@ -741,7 +742,7 @@ private fun EffortButton(effort: Effort, enabled: Boolean, onClick: () -> Unit, 
             .alpha(if (enabled) 1f else 0.35f)
             .clip(ControlShape)
             .background(background)
-            .border(1.dp, if (filled) ink else colors.border, ControlShape)
+            .border(1.dp, if (filled) ink else colors.controlEdge, ControlShape)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Log set as ${effort.label()}", onClick = onClick),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,

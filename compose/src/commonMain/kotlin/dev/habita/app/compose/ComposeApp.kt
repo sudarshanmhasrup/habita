@@ -59,7 +59,9 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
     }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(darkTheme) { onDarkThemeChange(darkTheme) }
+    // Some styles are dark in light mode too, so the bars follow the page, not the mode.
+    val darkPage = accent.palette(darkTheme).isDark
+    LaunchedEffect(darkPage) { onDarkThemeChange(darkPage) }
     // Changes from other devices arrive live while the app is on screen, not in the background.
     LifecycleStartEffect(app.core.live) {
         app.core.live.setInUse(true)
@@ -112,6 +114,10 @@ fun ComposeApp(app: HabitaApp, onDarkThemeChange: (Boolean) -> Unit = {}) {
                             onOpenGym = { screen = Screen.Gym },
                             onOpenRoutine = { screen = Screen.Routine },
                             onOpenFood = { screen = Screen.Food },
+                            onOpenRecipe = { mealId ->
+                                app.food.requestOpen(mealId = mealId)
+                                screen = Screen.Food
+                            },
                             onFoodRefill = {
                                 app.food.requestOpen(refill = true)
                                 screen = Screen.Food

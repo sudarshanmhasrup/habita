@@ -59,6 +59,8 @@ data class GymToday(
     val trainedDays: Set<Int>,
     val todayIndex: Int,
     val workoutsThisWeek: Int,
+    /** Workouts in a full week: one round of the plan's rotation. */
+    val weeklyGoal: Int,
     /** Sunday, and the waist hasn't been measured this week. */
     val waistDue: Boolean = false,
 )
@@ -112,6 +114,7 @@ class GymFeature(core: Core) {
             trainedDays = trained,
             todayIndex = daysBetween(weekStart, now),
             workoutsThisWeek = trained.size,
+            weeklyGoal = plan.workouts.count { it.rotation != null },
             waistDue = Body.waistDue(body, day),
         )
     }

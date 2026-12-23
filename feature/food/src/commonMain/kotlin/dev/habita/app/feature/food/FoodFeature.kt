@@ -107,6 +107,7 @@ class FoodFeature(core: Core, internal val money: FoodMoney? = null) {
                 calories = plan.calories,
                 refillQuestion = question,
                 runningLow = pantry?.let(Refill::lines)?.size ?: 0,
+                nextMealId = next?.id,
             )
         }.shareIn(core.scope, sharing, replay = 1)
 
@@ -118,9 +119,9 @@ class FoodFeature(core: Core, internal val money: FoodMoney? = null) {
         repository.snoozeThrough(dayOf(nowMillis()))
     }
 
-    /** Shows food next time the app is in front: the refill when [refill] is set. */
-    fun requestOpen(refill: Boolean) {
-        _openRequest.value = FoodOpen(refill, nowMillis())
+    /** Shows food next time the app is in front: the refill when [refill] is set, or the recipe of [mealId]. */
+    fun requestOpen(refill: Boolean = false, mealId: String? = null) {
+        _openRequest.value = FoodOpen(refill, nowMillis(), mealId)
     }
 
     internal fun consumeOpenRequest() {
@@ -174,8 +175,8 @@ class FoodFeature(core: Core, internal val money: FoodMoney? = null) {
     }
 }
 
-/** Open food: on the refill when [refill] is set. [at] tells repeats apart. */
-data class FoodOpen(val refill: Boolean, val at: Long)
+/** Open food: on the refill when [refill] is set, or on the recipe of [mealId]. [at] tells repeats apart. */
+data class FoodOpen(val refill: Boolean, val at: Long, val mealId: String? = null)
 
 /**
  * Food at a glance: the next meal, the day's totals, and the refill question while it stands.
@@ -190,6 +191,7 @@ data class FoodToday(
     val calories: Int,
     val refillQuestion: String?,
     val runningLow: Int,
+    val nextMealId: String? = null,
 ) {
     internal companion object {
         val NO_PLAN = FoodToday(false, null, null, null, 0, 0, null, 0)

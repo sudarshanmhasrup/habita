@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,7 +77,9 @@ internal fun BoxScope.ThemeSheet(
         enter = slideInVertically(tween(Motion.MEDIUM, easing = Motion.Ease)) { it } + fadeIn(),
         exit = slideOutVertically(tween(Motion.SHORT)) { it } + fadeOut(),
     ) {
-        HabitaCard(Modifier.fillMaxWidth().padding(Space.item).verticalScroll(rememberScrollState())) {
+        // Low enough to leave the top of home in view, where each choice shows, with Done always in reach.
+        HabitaCard(Modifier.fillMaxWidth().fillMaxHeight(0.7f).padding(Space.item)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             HText("Theme", type.title)
             Gap(2.dp)
             HText("Saved to your account, so every device matches.", type.caption, color = colors.muted)
@@ -86,6 +89,10 @@ internal fun BoxScope.ThemeSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(Space.inside)) {
                 Chip("Light", selected = !darkTheme, onClick = { onDarkTheme(false) }, modifier = Modifier.weight(1f))
                 Chip("Dark", selected = darkTheme, onClick = { onDarkTheme(true) }, modifier = Modifier.weight(1f))
+            }
+            if (accent.alwaysDark) {
+                Gap(Space.inside)
+                HText("${accent.label} is dark in both modes.", type.caption, color = colors.muted)
             }
             Gap(Space.card)
             Overline("Colour")
@@ -112,7 +119,8 @@ internal fun BoxScope.ThemeSheet(
                 Chip("Off", selected = !mascot, onClick = { onMascot(false) }, modifier = Modifier.weight(1f))
                 Chip("On", selected = mascot, onClick = { onMascot(true) }, modifier = Modifier.weight(1f))
             }
-            Gap(Space.section)
+            }
+            Gap(Space.item)
             PrimaryButton("Done", onClose, Modifier.fillMaxWidth())
         }
     }
@@ -205,7 +213,7 @@ private fun Swatch(accent: Accent, selected: Boolean, darkTheme: Boolean, modifi
                         scaleY = scale
                     }
                     .background(color, CircleShape)
-                    .border(1.dp, if (accent.isStyle) look.border else Color.Transparent, CircleShape),
+                    .border(1.dp, if (accent.isStyle) look.border else colors.muted.copy(alpha = 0.5f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 when {

@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         val app = (application as HabitaApplication).app
-        applySystemBars(app.core.settings.darkTheme.value)
+        applySystemBars(app.core.settings.run { accent.value.palette(darkTheme.value).isDark })
         openFromNotification(intent)
         setContent {
             ComposeApp(app, onDarkThemeChange = ::applySystemBars)

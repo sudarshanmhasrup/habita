@@ -55,6 +55,20 @@ class AccentStyleTest {
     }
 
     @Test
+    fun whatIsOffNeverLooksOn() {
+        Accent.entries.forEach { accent ->
+            listOf(false, true).forEach { dark ->
+                val c = accent.palette(dark)
+                val where = "${accent.id}, dark=$dark"
+                assertTrue(contrast(c.accent, c.border) >= 1.9, "progress on its track, $where: ${contrast(c.accent, c.border)}")
+                assertTrue(contrast(c.muted, c.border) >= 2.4, "disabled button text, $where: ${contrast(c.muted, c.border)}")
+                // The empty part stays closer to the card than the filled part does.
+                assertTrue(contrast(c.border, c.card) < contrast(c.accent, c.card), "track louder than progress, $where")
+            }
+        }
+    }
+
+    @Test
     fun theOriginalColourAndUnknownChoicesChangeNothing() {
         Accent.entries.forEach { accent ->
             listOf(false, true).forEach { dark ->

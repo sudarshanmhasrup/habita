@@ -39,7 +39,7 @@ internal fun rupeesOrHidden(paise: Long, hidden: Boolean): String = if (hidden) 
  * and hides again whenever the app goes to the background, so opening the app never shows it.
  */
 @Composable
-fun AmountLeft(paise: Long, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+fun AmountLeft(paise: Long, style: TextStyle, color: Color, modifier: Modifier = Modifier, eyeTint: Color = HabitaTheme.colors.muted) {
     var hidden by remember { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hidden = true }
     val label = if (hidden) "Show amount" else "Hide amount"
@@ -58,7 +58,7 @@ fun AmountLeft(paise: Long, style: TextStyle, color: Color, modifier: Modifier =
                 .clickable(role = Role.Button, onClickLabel = label) { hidden = !hidden },
             contentAlignment = Alignment.Center,
         ) {
-            HIcon(if (hidden) HabitaIcons.Eye else HabitaIcons.EyeOff, label, Modifier.size(20.dp), tint = HabitaTheme.colors.muted)
+            HIcon(if (hidden) HabitaIcons.Eye else HabitaIcons.EyeOff, label, Modifier.size(20.dp), tint = eyeTint)
         }
     }
 }

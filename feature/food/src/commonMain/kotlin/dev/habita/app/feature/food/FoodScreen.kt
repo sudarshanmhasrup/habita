@@ -57,10 +57,11 @@ fun FoodScreen(feature: FoodFeature, onExit: () -> Unit) {
     val copy = rememberTextCopier()
     val scope = rememberCoroutineScope()
 
-    // Opened from the refill notification: straight to the refill.
+    // Opened from the refill notification or a meal on home: straight there.
     LaunchedEffect(openRequest) {
         val request = openRequest ?: return@LaunchedEffect
         if (request.refill) viewModel.open(FoodRoute.Refill)
+        request.mealId?.let { viewModel.open(FoodRoute.Recipe(it)) }
         feature.consumeOpenRequest()
     }
     LaunchedEffect(message) {

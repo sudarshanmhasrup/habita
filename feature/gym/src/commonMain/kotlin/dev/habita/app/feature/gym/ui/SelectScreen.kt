@@ -1,6 +1,7 @@
 package dev.habita.app.feature.gym.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,7 +219,7 @@ private fun lastDone(sessions: List<WorkoutSession>, workoutId: String, now: Lon
 
 /**
  * Monday to Sunday: the day letter over a short bar, filled for each day with a finished workout.
- * Today's letter and bar are in the accent until a workout fills it.
+ * Today's letter is in the accent, and its bar is outlined until a workout fills it.
  */
 @Composable
 private fun WeekStrip(sessions: List<WorkoutSession>, weekStart: Long, now: Long) {
@@ -241,13 +242,8 @@ private fun WeekStrip(sessions: List<WorkoutSession>, weekStart: Long, now: Long
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(
-                            when {
-                                done -> colors.highlight
-                                index == today -> colors.accent
-                                else -> colors.border
-                            },
-                        ),
+                        .background(if (done) colors.highlight else colors.border)
+                        .then(if (index == today && !done) Modifier.border(1.5.dp, colors.accent, CircleShape) else Modifier),
                 )
             }
         }

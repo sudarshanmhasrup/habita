@@ -1,9 +1,6 @@
 package dev.habita.app.feature.routine.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -29,15 +24,14 @@ import androidx.compose.ui.unit.dp
 import dev.habita.app.core.theme.HabitaTheme
 import dev.habita.app.core.theme.Space
 import dev.habita.app.core.ui.Divider
+import dev.habita.app.core.ui.CheckBox
 import dev.habita.app.core.ui.Gap
 import dev.habita.app.core.ui.LocalMascot
 import dev.habita.app.core.ui.PipMood
 import dev.habita.app.core.ui.PipProp
 import dev.habita.app.core.ui.PipSays
-import dev.habita.app.core.ui.HIcon
 import dev.habita.app.core.ui.HText
 import dev.habita.app.core.ui.HabitaCard
-import dev.habita.app.core.ui.HabitaIcons
 import dev.habita.app.core.ui.LocalWideLayout
 import dev.habita.app.core.ui.Overline
 import dev.habita.app.core.ui.ProgressBar
@@ -198,21 +192,5 @@ private fun TaskRow(item: ChecklistTask, onToggle: (String, Boolean) -> Unit) {
             color = if (item.done) colors.muted else colors.text,
             modifier = Modifier.weight(1f).padding(vertical = Space.item),
         )
-    }
-}
-
-/** A square checkbox, filled with a tick once done. */
-@Composable
-private fun CheckBox(done: Boolean) {
-    val colors = HabitaTheme.colors
-    val shape = RoundedCornerShape(6.dp)
-    Box(
-        Modifier
-            .size(24.dp)
-            .clip(shape)
-            .then(if (done) Modifier.background(colors.accent) else Modifier.border(1.5.dp, colors.muted, shape)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (done) HIcon(HabitaIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.onAccent)
     }
 }
